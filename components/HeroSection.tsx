@@ -10,6 +10,29 @@ const MAILTO_HREF = `mailto:${CONTACT_EMAIL}`;
 const GMAIL_COMPOSE_URL = `https://mail.google.com/mail/?view=cm&fs=1&to=${CONTACT_EMAIL}`;
 const MOBILE_UA_REGEX = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i;
 
+const SPLIT_TEXT_BASE_PROPS = {
+  tag: "span",
+  effect: "rise",
+  splitType: "chars",
+  delay: 50,
+  duration: 1.25,
+  staggerFrom: "start",
+  trigger: "view",
+  hoverEffect: "lift",
+  loop: false,
+  loopDelay: 1.5,
+  mask: false,
+  threshold: 0.1,
+  rootMargin: "-100px",
+  textAlign: "left",
+} as const;
+
+const HERO_NAME_SPLIT_PROPS = {
+  ...SPLIT_TEXT_BASE_PROPS,
+  className: "hero-name-line",
+  touchHover: true,
+} as const;
+
 function handleEmailClick(e: MouseEvent<HTMLAnchorElement>) {
   if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) {
     return;
@@ -45,67 +68,15 @@ export default function HeroSection() {
       <div className="hero-content">
         <section className="hero-intro" aria-labelledby="hero-name">
           <p className="handwritten">
-            <SplitText
-              tag="span"
-              text="Hello, I'm"
-              effect="rise"
-              splitType="chars"
-              delay={50}
-              duration={1.25}
-              staggerFrom="start"
-              trigger="view"
-              hoverEffect="lift"
-              loop={false}
-              loopDelay={1.5}
-              mask={false}
-              threshold={0.1}
-              rootMargin="-100px"
-              textAlign="left"
-            />
+            <SplitText {...SPLIT_TEXT_BASE_PROPS} text="Hello, I'm" />
           </p>
           <h1
             className="hero-name"
             id="hero-name"
             aria-label="Komail Ahmad Khalil"
           >
-            <SplitText
-              tag="span"
-              text="Komail"
-              className="hero-name-line"
-              effect="rise"
-              splitType="chars"
-              delay={50}
-              duration={1.25}
-              staggerFrom="start"
-              trigger="view"
-              hoverEffect="lift"
-              touchHover
-              loop={false}
-              loopDelay={1.5}
-              mask={false}
-              threshold={0.1}
-              rootMargin="-100px"
-              textAlign="left"
-            />
-            <SplitText
-              tag="span"
-              text="Ahmad Khalil"
-              className="hero-name-line"
-              effect="rise"
-              splitType="chars"
-              delay={50}
-              duration={1.25}
-              staggerFrom="start"
-              trigger="view"
-              hoverEffect="lift"
-              touchHover
-              loop={false}
-              loopDelay={1.5}
-              mask={false}
-              threshold={0.1}
-              rootMargin="-100px"
-              textAlign="left"
-            />
+            <SplitText {...HERO_NAME_SPLIT_PROPS} text="Komail" />
+            <SplitText {...HERO_NAME_SPLIT_PROPS} text="Ahmad Khalil" />
             <span className="name-period"></span>
           </h1>
           <p className="hero-role" data-build="type">
