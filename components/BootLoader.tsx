@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useState, useRef } from "react";
+import React, { memo, useEffect, useState, useRef } from "react";
 import { Terminal, Cpu } from "lucide-react";
 
 interface BootLoaderProps {
@@ -43,7 +43,23 @@ const PROGRESS_LABEL = (
 
 const PROMPT_CARET = <span className="text-[#ff3b2f] select-none">&gt;</span>;
 
-export default function BootLoader({ onBootComplete, enabled }: BootLoaderProps) {
+const STEP_LOG_STAGES = BOOT_STEPS.map((_, activeIdx) => (
+  <div className="space-y-2 mb-5 font-mono text-xs">
+    {BOOT_STEPS.slice(0, activeIdx + 1).map((step, idx) => (
+      <div
+        key={step}
+        className={`flex items-start gap-2 ${
+          idx === activeIdx ? "text-zinc-200" : "text-zinc-500"
+        }`}
+      >
+        {PROMPT_CARET}
+        <span className="leading-tight">{step}</span>
+      </div>
+    ))}
+  </div>
+));
+
+const BootLoader = memo(function BootLoader({ onBootComplete, enabled }: BootLoaderProps) {
   const [visible, setVisible] = useState(enabled);
   const [progress, setProgress] = useState(0);
   const completedRef = useRef(false);
@@ -98,20 +114,7 @@ export default function BootLoader({ onBootComplete, enabled }: BootLoaderProps)
     <div className="boot-loader is-active fixed inset-0 z-50 flex items-center justify-center bg-[#09090b] px-4 select-none">
       <div className="w-full max-w-md border border-zinc-800 bg-zinc-950/90 p-5 shadow-2xl backdrop-blur-md rounded-lg">
         {BOOT_HEADER}
-        {/* Console Log */}
-        <div className="space-y-2 mb-5 font-mono text-xs">
-          {BOOT_STEPS.slice(0, stepIndex + 1).map((step, idx) => (
-            <div
-              key={idx}
-              className={`flex items-start gap-2 ${
-                idx === stepIndex ? "text-zinc-200" : "text-zinc-500"
-              }`}
-            >
-              {PROMPT_CARET}
-              <span className="leading-tight">{step}</span>
-            </div>
-          ))}
-        </div>
+        {STEP_LOG_STAGES[stepIndex]}
         {/* Progress Bar */}
         <div className="space-y-1.5">
           <div className="flex justify-between items-center text-[10px] font-mono text-zinc-400">
@@ -128,4 +131,6 @@ export default function BootLoader({ onBootComplete, enabled }: BootLoaderProps)
       </div>
     </div>
   );
-}
+});
+
+export default BootLoader;
