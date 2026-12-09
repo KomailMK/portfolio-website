@@ -74,12 +74,50 @@ const TECH_TEXT_PROPS = {
   sweep: true,
 } as const;
 
+const SectionLabel = memo(function SectionLabel({ children }: { children: ReactNode }) {
+  return (
+    <p className="section-label" data-build="type">
+      <span className="label-dot" aria-hidden="true" />
+      <span>{children}</span>
+    </p>
+  );
+});
+
+const ABOUT_LABEL = <SectionLabel>A LITTLE ABOUT ME</SectionLabel>;
+const SR_HEADING = <span className="sr-only">{TECH_TEXT_PROPS.text}</span>;
+
+const ABOUT_COPY = (
+  <div className="about-copy">
+    <p data-build="type">
+      I&apos;m a software engineer and data science specialist based in
+      Peshawar, Pakistan. My work spans full-stack development, applied AI,
+      and machine learning from secure clinical software to computer vision
+      and language systems.
+    </p>
+    <p data-build="type">
+      I translate complex technical requirements into dependable products,
+      collaborate across disciplines, and ground new ideas in research and
+      careful evaluation.
+    </p>
+  </div>
+);
+
 const SKILL_NODES = SKILLS.map((skill) => (
   <div className="skill-cell" key={skill.group} data-build="pop">
     <span data-build="type">{skill.group}</span>
     <p data-build="type">{skill.items}</p>
   </div>
 ));
+
+const SKILLS_PANEL = (
+  <div className="skills-panel">
+    <div className="subsection-title" data-build="type">
+      <span>THE TOOLKIT</span>
+      <span className="subsection-rule" aria-hidden="true" />
+    </div>
+    <div className="skills-grid">{SKILL_NODES}</div>
+  </div>
+);
 
 const PRINCIPLE_NODES = PRINCIPLES.map((principle) => (
   <article className="principle" key={principle.number} data-build="pop">
@@ -91,53 +129,30 @@ const PRINCIPLE_NODES = PRINCIPLES.map((principle) => (
   </article>
 ));
 
-const SectionLabel = memo(function SectionLabel({ children }: { children: ReactNode }) {
-  return (
-    <p className="section-label" data-build="type">
-      <span className="label-dot" aria-hidden="true" />
-      <span>{children}</span>
-    </p>
-  );
-});
+const PRINCIPLES_PANEL = (
+  <div className="principles-panel">
+    <div className="subsection-title" data-build="type">
+      <span>WHAT I BELIEVE</span>
+      <span className="subsection-rule" aria-hidden="true" />
+    </div>
+    {PRINCIPLE_NODES}
+  </div>
+);
 
 const AboutSection = memo(function AboutSection() {
   return (
     <section className="about-section" id="about" aria-labelledby="about-heading">
       <div className="section about-wrap">
         <div className="about-main">
-          <SectionLabel>A LITTLE ABOUT ME</SectionLabel>
+          {ABOUT_LABEL}
           <h2 className="section-heading section-heading-tech" id="about-heading" data-build="type">
-            <span className="sr-only">{TECH_TEXT_PROPS.text}</span>
+            {SR_HEADING}
             <TechText {...TECH_TEXT_PROPS} />
           </h2>
-          <div className="about-copy">
-            <p data-build="type">
-              I&apos;m a software engineer and data science specialist based in
-              Peshawar, Pakistan. My work spans full-stack development, applied AI,
-              and machine learning from secure clinical software to computer vision
-              and language systems.
-            </p>
-            <p data-build="type">
-              I translate complex technical requirements into dependable products,
-              collaborate across disciplines, and ground new ideas in research and
-              careful evaluation.
-            </p>
-          </div>
-          <div className="skills-panel">
-            <div className="subsection-title" data-build="type">
-              <span>THE TOOLKIT</span>
-              <span className="subsection-rule" aria-hidden="true" />
-            </div>
-            <div className="skills-grid">{SKILL_NODES}</div>
-          </div>
+          {ABOUT_COPY}
+          {SKILLS_PANEL}
         </div>
-        <div className="principles-panel">
-          <div className="subsection-title" data-build="type">
-            <span>WHAT I BELIEVE</span>
-            <span className="subsection-rule" aria-hidden="true" />
-          </div>
-          {PRINCIPLE_NODES}
-        </div>
+        {PRINCIPLES_PANEL}
       </div>
     </section>
   );
