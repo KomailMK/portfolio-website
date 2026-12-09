@@ -1,6 +1,6 @@
 "use client";
 
-import React, { type MouseEvent, type ReactNode } from "react";
+import React, { type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { Mail, Linkedin, ArrowUpRight } from "lucide-react";
 import TechText from "./TechText";
 import CrystalizedBall from "./CrystalizedBall";
@@ -41,6 +41,44 @@ const TECH_TEXT_BASE_PROPS = {
   draggable: true,
   sweep: true,
 } as const;
+
+const CRYSTALIZED_BALL_STYLE: CSSProperties = {
+  width: "100%",
+  height: "100%",
+  position: "relative",
+  overflow: "hidden",
+};
+
+const CRYSTALIZED_BALL_PROPS = {
+  preset: "plasma",
+  color: "#F25BD0",
+  size: 0.62,
+  crackle: 0.85,
+  fill: 0.5,
+  interactive: true,
+  hoverStrength: 0.9,
+  strands: 6,
+  flares: 0.5,
+  glow: 0.8,
+  sparks: 0.7,
+  particleCount: 15000,
+  motion: "rise",
+  particleShape: "round",
+  depth: 0.6,
+  sway: 0.5,
+  twinkle: 0.5,
+  haze: 0.8,
+  dustSpeed: 1.65,
+  speed: 1,
+  intro: true,
+  paused: false,
+  style: CRYSTALIZED_BALL_STYLE,
+} as const;
+
+const FOOTER_NOTE_STYLE: CSSProperties = {
+  fontSize: "10px",
+  lineHeight: "1.5",
+};
 
 function handleEmailClick(e: MouseEvent<HTMLAnchorElement>) {
   if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) {
@@ -92,31 +130,7 @@ export default function ContactSection() {
         </div>
         <div className="contact-side">
           <div className="contact-side-mark" data-build="pop" aria-hidden="true">
-            <CrystalizedBall
-              preset="plasma"
-              color="#F25BD0"
-              size={0.62}
-              crackle={0.85}
-              fill={0.5}
-              interactive
-              hoverStrength={0.9}
-              strands={6}
-              flares={0.5}
-              glow={0.8}
-              sparks={0.7}
-              particleCount={15000}
-              motion="rise"
-              particleShape="round"
-              depth={0.6}
-              sway={0.5}
-              twinkle={0.5}
-              haze={0.8}
-              dustSpeed={1.65}
-              speed={1}
-              intro
-              paused={false}
-              style={{ width: "100%", height: "100%", position: "relative", overflow: "hidden" }}
-            />
+            <CrystalizedBall {...CRYSTALIZED_BALL_PROPS} />
           </div>
           <span className="contact-location" data-build="type">
             <span className="location-marker" aria-hidden="true" />
@@ -127,7 +141,7 @@ export default function ContactSection() {
 
       <footer className="site-footer">
         <a className="footer-brand" href="#top" data-build="type">MK</a>
-        <span className="footer-note" data-build="type" style={{ fontSize: "10px", lineHeight: "1.5" }}>
+        <span className="footer-note" data-build="type" style={FOOTER_NOTE_STYLE}>
           Data Science &amp; AI Specialist
         </span>
         <div className="footer-links" data-build="pop">
