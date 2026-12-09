@@ -1,13 +1,24 @@
 "use client";
 import React, { useState, useEffect, useRef, useCallback, type CSSProperties, type MouseEvent } from "react";
 import { Download, ArrowUpRight } from "lucide-react";
+
 const NAV_LINKS = [
   { name: "Work", href: "#work", index: "01" },
   { name: "Stack", href: "#stack", index: "02" },
   { name: "Record", href: "#record", index: "03" },
   { name: "About", href: "#about", index: "04" },
   { name: "Contact", href: "#contact", index: "05" },
-];
+] as const;
+
+const SECTION_IDS = NAV_LINKS.map((link) => link.href.slice(1));
+const DESKTOP_MEDIA_QUERY = "(min-width: 768px)";
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+
+const MOBILE_ITEM_STYLES: readonly CSSProperties[] = NAV_LINKS.map(
+  (_, idx) => ({ "--nav-idx": idx }) as CSSProperties
+);
+const MOBILE_RESUME_STYLE = { "--nav-idx": NAV_LINKS.length } as CSSProperties;
+
 function waitForScrollSettle(targetY: number, maxWaitMs = 1100): Promise<void> {
   if (Math.abs(window.scrollY - targetY) <= 4) {
     return Promise.resolve();
@@ -39,6 +50,7 @@ function waitForScrollSettle(targetY: number, maxWaitMs = 1100): Promise<void> {
     safetyTimer = setTimeout(finish, maxWaitMs);
   });
 }
+
 async function scrollToYAsync(targetY: number, reducedMotion: boolean): Promise<void> {
   if (Math.abs(window.scrollY - targetY) <= 2) {
     return;
@@ -59,6 +71,7 @@ async function scrollToYAsync(targetY: number, reducedMotion: boolean): Promise<
     await waitForScrollSettle(targetY);
   }
 }
+
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -70,12 +83,14 @@ export default function Navbar() {
   const scrollTokenRef = useRef(0);
   const arrivalTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const activeNavRef = useRef(false);
+
   useEffect(() => {
     document.documentElement.classList.toggle("nav-transiting", isTransiting);
     return () => {
       document.documentElement.classList.remove("nav-transiting");
     };
   }, [isTransiting]);
+
   useEffect(() => {
     const handleScroll = () => {
       setScrolled(window.scrollY > 24);
@@ -87,13 +102,14 @@ export default function Navbar() {
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
+
   // Scrollspy tracking: native scroll-target-group when supported + IntersectionObserver fallback
   useEffect(() => {
-    const sectionIds = ["work", "stack", "record", "about", "contact"];
-    const sections = sectionIds
+    const sections = SECTION_IDS
       .map((id) => document.getElementById(id))
       .filter((el): el is HTMLElement => Boolean(el));
     if (sections.length === 0) return;
+
     const syncFromTargetCurrent = () => {
       const currentLink = document.querySelector<HTMLAnchorElement>(
         "nav.glass-nav-desktop a:target-current"
@@ -103,14 +119,17 @@ export default function Navbar() {
         if (href) setActiveHref(href);
       }
     };
+
     const supportsScrollTargetGroup =
       typeof CSS !== "undefined" &&
       Boolean(CSS.supports?.("scroll-target-group", "auto")) &&
       Boolean(CSS.supports?.("selector(:target-current)"));
+
     if (supportsScrollTargetGroup) {
       syncFromTargetCurrent();
       document.addEventListener("scrollend", syncFromTargetCurrent, { passive: true });
     }
+
     const observer = new IntersectionObserver(
       (entries) => {
         if (activeNavRef.current) return;
@@ -123,6 +142,7 @@ export default function Navbar() {
       { rootMargin: "-35% 0px -50% 0px", threshold: 0 }
     );
     sections.forEach((sec) => observer.observe(sec));
+
     return () => {
       observer.disconnect();
       if (supportsScrollTargetGroup) {
@@ -130,6 +150,7 @@ export default function Navbar() {
       }
     };
   }, []);
+
   useEffect(() => {
     if (!mobileMenuOpen) return;
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -142,7 +163,7 @@ export default function Navbar() {
         setMobileMenuOpen(false);
       }
     };
-    const mq = window.matchMedia("(min-width: 768px)");
+    const mq = window.matchMedia(DESKTOP_MEDIA_QUERY);
     const handleBreakpoint = (event: MediaQueryListEvent) => {
       if (event.matches) {
         setMobileMenuOpen(false);
@@ -157,6 +178,7 @@ export default function Navbar() {
       mq.removeEventListener("change", handleBreakpoint);
     };
   }, [mobileMenuOpen]);
+
   const handleNavClick = useCallback(
     async (
       event: MouseEvent<HTMLAnchorElement>,
@@ -193,7 +215,7 @@ export default function Navbar() {
       if (arrivalTimerRef.current) {
         clearTimeout(arrivalTimerRef.current);
       }
-      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const reducedMotion = window.matchMedia(REDUCED_MOTION_QUERY).matches;
       const topBarBottom = topBarRef.current
         ? topBarRef.current.getBoundingClientRect().bottom + 12
         : 66;
@@ -234,6 +256,7 @@ export default function Navbar() {
     },
     []
   );
+
   return (
     <>
       {/* Subtle scrim behind mobile menu drawer for focus & outside-tap dismissal */}
@@ -241,7 +264,8 @@ export default function Navbar() {
         aria-hidden="true"
         data-open={mobileMenuOpen}
         onClick={() => setMobileMenuOpen(false)}
-        className="mobile-nav-backdrop md:hidden"/>
+        className="mobile-nav-backdrop md:hidden"
+      />
       <header
         ref={headerRef}
         className={`glass-navbar ${scrolled ? "is-scrolled" : ""} ${
@@ -330,7 +354,7 @@ export default function Navbar() {
                     href={link.href}
                     data-active={activeHref === link.href}
                     aria-current={activeHref === link.href ? "location" : undefined}
-                    style={{ "--nav-idx": idx } as CSSProperties}
+                    style={MOBILE_ITEM_STYLES[idx]}
                     onClick={(e) => handleNavClick(e, link.href, true)}
                     className={`mobile-nav-item flex items-center justify-between py-3.5 px-2.5 -mx-2 rounded-lg text-zinc-200 hover:text-white hover:bg-white/[0.05] active:scale-[0.985] ${
                       clickedMobileHref === link.href ? "is-clicked bg-white/[0.09] text-white" : ""
@@ -345,7 +369,7 @@ export default function Navbar() {
                 ))}
               </div>
               <div
-                style={{ "--nav-idx": NAV_LINKS.length } as CSSProperties}
+                style={MOBILE_RESUME_STYLE}
                 className="mobile-nav-item pt-4"
               >
                 <a
