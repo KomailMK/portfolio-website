@@ -1,6 +1,7 @@
 "use client";
-import React, { type ReactNode } from "react";
+import React, { memo, type ReactNode } from "react";
 import TechText from "./TechText";
+
 const skills = [
   {
     group: "Build",
@@ -19,6 +20,7 @@ const skills = [
     items: "Cross-functional collaboration · Research · Technical reporting · Agile",
   },
 ];
+
 const principles = [
   {
     number: "01",
@@ -41,15 +43,17 @@ const principles = [
     body: "Pair practical engineering with careful experimentation and evaluation.",
   },
 ];
-function SectionLabel({ children }: { children: ReactNode }) {
+
+const SectionLabel = memo(function SectionLabel({ children }: { children: ReactNode }) {
   return (
     <p className="section-label" data-build="type">
       <span className="label-dot" aria-hidden="true" />
       <span>{children}</span>
     </p>
   );
-}
-export default function AboutSection() {
+});
+
+const AboutSection = memo(function AboutSection() {
   return (
     <section className="about-section" id="about" aria-labelledby="about-heading">
       <div className="section about-wrap">
@@ -133,4 +137,6 @@ export default function AboutSection() {
       </div>
     </section>
   );
-}
+});
+
+export default AboutSection;
