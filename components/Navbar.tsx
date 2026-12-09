@@ -80,6 +80,7 @@ export default function Navbar() {
   const [isTransiting, setIsTransiting] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
   const topBarRef = useRef<HTMLDivElement>(null);
+  const desktopNavRef = useRef<HTMLElement>(null);
   const scrollTokenRef = useRef(0);
   const arrivalTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const activeNavRef = useRef(false);
@@ -92,15 +93,34 @@ export default function Navbar() {
   }, [isTransiting]);
 
   useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 24);
-      if (window.scrollY < 160 && !activeNavRef.current) {
-        setActiveHref("#top");
+    let rafId = 0;
+    let lastScrolled: boolean | null = null;
+
+    const updateOnScroll = () => {
+      rafId = 0;
+      const y = window.scrollY;
+      const nextScrolled = y > 24;
+      if (nextScrolled !== lastScrolled) {
+        lastScrolled = nextScrolled;
+        setScrolled(nextScrolled);
+      }
+      if (y < 160 && !activeNavRef.current) {
+        setActiveHref((prev) => (prev === "#top" ? prev : "#top"));
       }
     };
-    handleScroll();
+
+    const handleScroll = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(updateOnScroll);
+      }
+    };
+
+    updateOnScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
   }, []);
 
   // Scrollspy tracking: native scroll-target-group when supported + IntersectionObserver fallback
@@ -111,12 +131,13 @@ export default function Navbar() {
     if (sections.length === 0) return;
 
     const syncFromTargetCurrent = () => {
-      const currentLink = document.querySelector<HTMLAnchorElement>(
-        "nav.glass-nav-desktop a:target-current"
+      if (activeNavRef.current) return;
+      const currentLink = desktopNavRef.current?.querySelector<HTMLAnchorElement>(
+        "a:target-current"
       );
-      if (currentLink) {
-        const href = currentLink.getAttribute("href");
-        if (href) setActiveHref(href);
+      const href = currentLink?.getAttribute("href");
+      if (href) {
+        setActiveHref((prev) => (prev === href ? prev : href));
       }
     };
 
@@ -133,10 +154,14 @@ export default function Navbar() {
     const observer = new IntersectionObserver(
       (entries) => {
         if (activeNavRef.current) return;
+        let nextHref: string | null = null;
         for (const entry of entries) {
           if (entry.isIntersecting) {
-            setActiveHref(`#${entry.target.id}`);
+            nextHref = `#${entry.target.id}`;
           }
+        }
+        if (nextHref) {
+          setActiveHref((prev) => (prev === nextHref ? prev : nextHref));
         }
       },
       { rootMargin: "-35% 0px -50% 0px", threshold: 0 }
@@ -293,6 +318,7 @@ export default function Navbar() {
           </a>
           {/* Desktop Nav Links */}
           <nav
+            ref={desktopNavRef}
             aria-label="Main Navigation"
             className="glass-nav-desktop hidden md:flex items-center gap-6 font-mono text-xs"
           >
