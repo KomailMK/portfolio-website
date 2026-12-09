@@ -74,6 +74,23 @@ const TECH_TEXT_PROPS = {
   sweep: true,
 } as const;
 
+const SKILL_NODES = SKILLS.map((skill) => (
+  <div className="skill-cell" key={skill.group} data-build="pop">
+    <span data-build="type">{skill.group}</span>
+    <p data-build="type">{skill.items}</p>
+  </div>
+));
+
+const PRINCIPLE_NODES = PRINCIPLES.map((principle) => (
+  <article className="principle" key={principle.number} data-build="pop">
+    <span className="principle-number" data-build="type">{principle.number}</span>
+    <div>
+      <h3 data-build="type">{principle.title}</h3>
+      <p data-build="type">{principle.body}</p>
+    </div>
+  </article>
+));
+
 const SectionLabel = memo(function SectionLabel({ children }: { children: ReactNode }) {
   return (
     <p className="section-label" data-build="type">
@@ -111,14 +128,7 @@ const AboutSection = memo(function AboutSection() {
               <span>THE TOOLKIT</span>
               <span className="subsection-rule" aria-hidden="true" />
             </div>
-            <div className="skills-grid">
-              {SKILLS.map((skill) => (
-                <div className="skill-cell" key={skill.group} data-build="pop">
-                  <span data-build="type">{skill.group}</span>
-                  <p data-build="type">{skill.items}</p>
-                </div>
-              ))}
-            </div>
+            <div className="skills-grid">{SKILL_NODES}</div>
           </div>
         </div>
         <div className="principles-panel">
@@ -126,15 +136,7 @@ const AboutSection = memo(function AboutSection() {
             <span>WHAT I BELIEVE</span>
             <span className="subsection-rule" aria-hidden="true" />
           </div>
-          {PRINCIPLES.map((principle) => (
-            <article className="principle" key={principle.number} data-build="pop">
-              <span className="principle-number" data-build="type">{principle.number}</span>
-              <div>
-                <h3 data-build="type">{principle.title}</h3>
-                <p data-build="type">{principle.body}</p>
-              </div>
-            </article>
-          ))}
+          {PRINCIPLE_NODES}
         </div>
       </div>
     </section>
