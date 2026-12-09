@@ -91,14 +91,74 @@ function handleEmailClick(e: MouseEvent<HTMLAnchorElement>) {
   }
 }
 
-function SectionLabel({ children }: { children: ReactNode }) {
+const SectionLabel = memo(function SectionLabel({ children }: { children: ReactNode }) {
   return (
     <p className="section-label" data-build="type">
       <span className="label-dot" aria-hidden="true" />
       <span>{children}</span>
     </p>
   );
-}
+});
+
+const CONTACT_LABEL = <SectionLabel>THE NEXT CHAPTER</SectionLabel>;
+const CONTACT_CARD_GLOW = <div className="contact-card-glow" aria-hidden="true" />;
+const CONTACT_OVERLINE = (
+  <span className="contact-overline" data-build="type">HAVE A GOOD CHALLENGE?</span>
+);
+const CONTACT_SR_HEADING = (
+  <span className="sr-only">Let&apos;s make something matter.</span>
+);
+const CONTACT_DESCRIPTION = (
+  <p data-build="type">Reach out for conversations about software, applied AI, and research.</p>
+);
+const CONTACT_EMAIL_BUTTON = (
+  <a
+    className="button button-primary contact-button"
+    href={MAILTO_HREF}
+    onClick={handleEmailClick}
+    data-build="pop"
+  >
+    <Mail size={16} aria-hidden="true" />
+    Send me an email <ArrowUpRight size={16} aria-hidden="true" />
+  </a>
+);
+const CONTACT_LOCATION = (
+  <span className="contact-location" data-build="type">
+    <span className="location-marker" aria-hidden="true" />
+    <span>Peshawar, Pakistan</span>
+  </span>
+);
+const SITE_FOOTER = (
+  <footer className="site-footer">
+    <a className="footer-brand" href="#top" data-build="type">MK</a>
+    <span className="footer-note" data-build="type" style={FOOTER_NOTE_STYLE}>
+      Data Science &amp; AI Specialist
+    </span>
+    <div className="footer-links" data-build="pop">
+      <a
+        href={MAILTO_HREF}
+        onClick={handleEmailClick}
+        aria-label="Email Komail Ahmad Khalil"
+        title="Email"
+      >
+        <Mail size={17} />
+      </a>
+      <a
+        href={LINKEDIN_URL}
+        target="_blank"
+        rel="noreferrer"
+        aria-label="LinkedIn"
+        title="LinkedIn"
+      >
+        <Linkedin size={17} />
+      </a>
+      <a href="#top" className="back-to-top" aria-label="Back to top" title="Back to top">
+        <ArrowUpRight size={17} />
+      </a>
+    </div>
+    <span className="footer-credit" data-build="type">BUILT WITH INTENTION</span>
+  </footer>
+);
 
 const ContactOrb = memo(function ContactOrb() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -130,71 +190,34 @@ const ContactOrb = memo(function ContactOrb() {
   );
 });
 
-export default function ContactSection() {
+const ContactSection = memo(function ContactSection() {
   return (
     <section className="section contact-section" id="contact" aria-labelledby="contact-heading">
-      <SectionLabel>THE NEXT CHAPTER</SectionLabel>
+      {CONTACT_LABEL}
       <div className="contact-card" data-build="pop">
-        <div className="contact-card-glow" aria-hidden="true" />
+        {CONTACT_CARD_GLOW}
         <div className="contact-copy">
-          <span className="contact-overline" data-build="type">HAVE A GOOD CHALLENGE?</span>
+          {CONTACT_OVERLINE}
           <h2 className="contact-heading-tech" id="contact-heading" data-build="type">
-            <span className="sr-only">Let&apos;s make something matter.</span>
+            {CONTACT_SR_HEADING}
             {CONTACT_HEADING_LINES.map((line) => (
               <div className="tech-contact-line" key={line}>
                 <TechText {...TECH_TEXT_BASE_PROPS} text={line} />
               </div>
             ))}
           </h2>
-          <p data-build="type">Reach out for conversations about software, applied AI, and research.</p>
-          <a
-            className="button button-primary contact-button"
-            href={MAILTO_HREF}
-            onClick={handleEmailClick}
-            data-build="pop"
-          >
-            <Mail size={16} aria-hidden="true" />
-            Send me an email <ArrowUpRight size={16} aria-hidden="true" />
-          </a>
+          {CONTACT_DESCRIPTION}
+          {CONTACT_EMAIL_BUTTON}
         </div>
         <div className="contact-side">
           <ContactOrb />
-          <span className="contact-location" data-build="type">
-            <span className="location-marker" aria-hidden="true" />
-            <span>Peshawar, Pakistan</span>
-          </span>
+          {CONTACT_LOCATION}
         </div>
       </div>
 
-      <footer className="site-footer">
-        <a className="footer-brand" href="#top" data-build="type">MK</a>
-        <span className="footer-note" data-build="type" style={FOOTER_NOTE_STYLE}>
-          Data Science &amp; AI Specialist
-        </span>
-        <div className="footer-links" data-build="pop">
-          <a
-            href={MAILTO_HREF}
-            onClick={handleEmailClick}
-            aria-label="Email Komail Ahmad Khalil"
-            title="Email"
-          >
-            <Mail size={17} />
-          </a>
-          <a
-            href={LINKEDIN_URL}
-            target="_blank"
-            rel="noreferrer"
-            aria-label="LinkedIn"
-            title="LinkedIn"
-          >
-            <Linkedin size={17} />
-          </a>
-          <a href="#top" className="back-to-top" aria-label="Back to top" title="Back to top">
-            <ArrowUpRight size={17} />
-          </a>
-        </div>
-        <span className="footer-credit" data-build="type">BUILT WITH INTENTION</span>
-      </footer>
+      {SITE_FOOTER}
     </section>
   );
-}
+});
+
+export default ContactSection;
