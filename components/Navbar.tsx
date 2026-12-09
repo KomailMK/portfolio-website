@@ -83,7 +83,19 @@ export default function Navbar() {
   const desktopNavRef = useRef<HTMLElement>(null);
   const scrollTokenRef = useRef(0);
   const arrivalTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const mobileCloseTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const arrivedElRef = useRef<HTMLElement | null>(null);
   const activeNavRef = useRef(false);
+
+  useEffect(() => {
+    return () => {
+      scrollTokenRef.current += 1;
+      if (arrivalTimerRef.current) clearTimeout(arrivalTimerRef.current);
+      if (mobileCloseTimerRef.current) clearTimeout(mobileCloseTimerRef.current);
+      arrivedElRef.current?.classList.remove("section-nav-arrived");
+      arrivedElRef.current = null;
+    };
+  }, []);
 
   useEffect(() => {
     document.documentElement.classList.toggle("nav-transiting", isTransiting);
@@ -215,9 +227,16 @@ export default function Navbar() {
       const scrollToken = ++scrollTokenRef.current;
       activeNavRef.current = true;
       setActiveHref(href);
+
+      if (mobileCloseTimerRef.current) {
+        clearTimeout(mobileCloseTimerRef.current);
+        mobileCloseTimerRef.current = undefined;
+      }
+
       if (fromMobile) {
         setClickedMobileHref(href);
-        setTimeout(() => {
+        mobileCloseTimerRef.current = setTimeout(() => {
+          mobileCloseTimerRef.current = undefined;
           if (scrollTokenRef.current === scrollToken) {
             setClickedMobileHref(null);
             setMobileMenuOpen(false);
@@ -226,6 +245,7 @@ export default function Navbar() {
       } else {
         setMobileMenuOpen(false);
       }
+
       window.dispatchEvent(new CustomEvent("portfolio:navigate", { detail: { href } }));
       const targetId = href.slice(1);
       const targetEl = document.getElementById(targetId);
@@ -233,14 +253,19 @@ export default function Navbar() {
         activeNavRef.current = false;
         return;
       }
-      // Clear previous section arrival highlights
-      document.querySelectorAll(".section-nav-arrived").forEach((el) => {
-        el.classList.remove("section-nav-arrived");
-      });
+
+      // Clear previous section arrival highlight in O(1)
+      if (arrivedElRef.current) {
+        arrivedElRef.current.classList.remove("section-nav-arrived");
+        arrivedElRef.current = null;
+      }
       if (arrivalTimerRef.current) {
         clearTimeout(arrivalTimerRef.current);
+        arrivalTimerRef.current = undefined;
       }
+
       const reducedMotion = window.matchMedia(REDUCED_MOTION_QUERY).matches;
+      const currentScrollY = window.scrollY;
       const topBarBottom = topBarRef.current
         ? topBarRef.current.getBoundingClientRect().bottom + 12
         : 66;
@@ -251,11 +276,11 @@ export default function Navbar() {
               0,
               Math.min(
                 document.documentElement.scrollHeight - window.innerHeight,
-                targetEl.getBoundingClientRect().top + window.scrollY - (topBarBottom + 12)
+                targetEl.getBoundingClientRect().top + currentScrollY - (topBarBottom + 12)
               )
             );
 
-      if (!reducedMotion && Math.abs(window.scrollY - targetY) > 12) {
+      if (!reducedMotion && Math.abs(currentScrollY - targetY) > 12) {
         setIsTransiting(true);
       }
       await scrollToYAsync(targetY, reducedMotion);
@@ -268,8 +293,13 @@ export default function Navbar() {
       if (!reducedMotion) {
         void targetEl.offsetWidth;
         targetEl.classList.add("section-nav-arrived");
+        arrivedElRef.current = targetEl;
         arrivalTimerRef.current = setTimeout(() => {
           targetEl.classList.remove("section-nav-arrived");
+          if (arrivedElRef.current === targetEl) {
+            arrivedElRef.current = null;
+          }
+          arrivalTimerRef.current = undefined;
         }, 980);
       }
       // Move assistive focus without causing a second scroll
