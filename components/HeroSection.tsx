@@ -33,6 +33,31 @@ const HERO_NAME_SPLIT_PROPS = {
   touchHover: true,
 } as const;
 
+const HERO_BIO_LINES: string[] = [
+  "Welcome to my portfolio.\nGood to see you here!",
+  "I build some amazing experiences",
+  "Have fun while exploring",
+];
+
+const TEXT_TYPE_PROPS = {
+  as: "p",
+  className: "hero-bio",
+  typingSpeed: 75,
+  pauseDuration: 1500,
+  deletingSpeed: 50,
+  deleteMode: "backspace",
+  typeEffect: "none",
+  mistakes: 0,
+  cursorStyle: "underscore",
+  cursorGlide: true,
+  showCursor: true,
+  cursorColor: "currentColor",
+  prefixColor: "currentColor",
+  cursorBlinkDuration: 0.5,
+  cursorCharacter: "_",
+  prefix: "",
+} as const;
+
 function handleEmailClick(e: MouseEvent<HTMLAnchorElement>) {
   if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) {
     return;
@@ -82,29 +107,7 @@ export default function HeroSection() {
           <p className="hero-role" data-build="type">
             Software Engineer <span className="hero-role-sep">·</span> Data Science &amp; AI Specialist
           </p>
-          <TextType
-            as="p"
-            className="hero-bio"
-            text={[
-              "Welcome to my portfolio.\nGood to see you here!",
-              "I build some amazing experiences",
-              "Have fun while exploring",
-            ]}
-            typingSpeed={75}
-            pauseDuration={1500}
-            deletingSpeed={50}
-            deleteMode="backspace"
-            typeEffect="none"
-            mistakes={0}
-            cursorStyle="underscore"
-            cursorGlide
-            showCursor
-            cursorColor="currentColor"
-            prefixColor="currentColor"
-            cursorBlinkDuration={0.5}
-            cursorCharacter="_"
-            prefix=""
-          />
+          <TextType {...TEXT_TYPE_PROPS} text={HERO_BIO_LINES} />
           <div className="hero-actions">
             <a className="button button-primary" href="#work" data-build="pop">
               View work <ArrowDownRight size={16} aria-hidden="true" />
