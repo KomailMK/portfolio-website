@@ -58,6 +58,30 @@ const TEXT_TYPE_PROPS = {
   prefix: "",
 } as const;
 
+const HERO_STATS = [
+  { value: "Software Engineer", label: "Khyber College of Dentistry" },
+  { value: "DOST", label: "Provincial research support grant" },
+  { value: "2026", label: "Research & engineering" },
+] as const;
+
+const HERO_STATS_ASIDE = (
+  <aside className="hero-stats" aria-label="At a glance">
+    <p className="stats-eyebrow" data-build="type">
+      A LITTLE CONTEXT
+    </p>
+    {HERO_STATS.map((stat) => (
+      <div className="hero-stat" key={stat.value} data-build="pop">
+        <span className="hero-stat-value" data-build="type">
+          {stat.value}
+        </span>
+        <span className="hero-stat-label" data-build="type">
+          {stat.label}
+        </span>
+      </div>
+    ))}
+  </aside>
+);
+
 function handleEmailClick(e: MouseEvent<HTMLAnchorElement>) {
   if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) {
     return;
@@ -127,31 +151,7 @@ export default function HeroSection() {
           </p>
         </section>
 
-        <aside className="hero-stats" aria-label="At a glance">
-          <p className="stats-eyebrow" data-build="type">
-            A LITTLE CONTEXT
-          </p>
-          <div className="hero-stat" data-build="pop">
-            <span className="hero-stat-value" data-build="type">
-              Software Engineer
-            </span>
-            <span className="hero-stat-label" data-build="type">
-              Khyber College of Dentistry
-            </span>
-          </div>
-          <div className="hero-stat" data-build="pop">
-            <span className="hero-stat-value" data-build="type">DOST</span>
-            <span className="hero-stat-label" data-build="type">
-              Provincial research support grant
-            </span>
-          </div>
-          <div className="hero-stat" data-build="pop">
-            <span className="hero-stat-value" data-build="type">2026</span>
-            <span className="hero-stat-label" data-build="type">
-              Research &amp; engineering
-            </span>
-          </div>
-        </aside>
+        {HERO_STATS_ASIDE}
       </div>
 
       <a className="hero-scroll" href="#work" data-build="type">
