@@ -21,6 +21,28 @@ const BOOT_INTERVAL_MS = 130;
 const FINISH_DELAY_MS = 120;
 const PROGRESS_INCREMENT = 25;
 
+const BOOT_HEADER = (
+  <div className="flex items-center justify-between border-b border-zinc-800/80 pb-3 mb-4">
+    <div className="flex items-center gap-2 font-mono text-xs text-zinc-300">
+      <Terminal className="w-4 h-4 text-[#ff3b2f]" />
+      <span className="font-semibold tracking-wider">SYSTEM INITIALIZATION</span>
+    </div>
+    <div className="flex items-center gap-1.5">
+      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+      <span className="font-mono text-[10px] text-zinc-500 uppercase">SYS_OK</span>
+    </div>
+  </div>
+);
+
+const PROGRESS_LABEL = (
+  <span className="flex items-center gap-1">
+    <Cpu className="w-3 h-3 text-[#ff3b2f]" />
+    <span>ORCHESTRATING RUNTIME</span>
+  </span>
+);
+
+const PROMPT_CARET = <span className="text-[#ff3b2f] select-none">&gt;</span>;
+
 export default function BootLoader({ onBootComplete, enabled }: BootLoaderProps) {
   const [visible, setVisible] = useState(enabled);
   const [progress, setProgress] = useState(0);
@@ -75,17 +97,7 @@ export default function BootLoader({ onBootComplete, enabled }: BootLoaderProps)
   return (
     <div className="boot-loader is-active fixed inset-0 z-50 flex items-center justify-center bg-[#09090b] px-4 select-none">
       <div className="w-full max-w-md border border-zinc-800 bg-zinc-950/90 p-5 shadow-2xl backdrop-blur-md rounded-lg">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-zinc-800/80 pb-3 mb-4">
-          <div className="flex items-center gap-2 font-mono text-xs text-zinc-300">
-            <Terminal className="w-4 h-4 text-[#ff3b2f]" />
-            <span className="font-semibold tracking-wider">SYSTEM INITIALIZATION</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="font-mono text-[10px] text-zinc-500 uppercase">SYS_OK</span>
-          </div>
-        </div>
+        {BOOT_HEADER}
         {/* Console Log */}
         <div className="space-y-2 mb-5 font-mono text-xs">
           {BOOT_STEPS.slice(0, stepIndex + 1).map((step, idx) => (
@@ -95,7 +107,7 @@ export default function BootLoader({ onBootComplete, enabled }: BootLoaderProps)
                 idx === stepIndex ? "text-zinc-200" : "text-zinc-500"
               }`}
             >
-              <span className="text-[#ff3b2f] select-none">&gt;</span>
+              {PROMPT_CARET}
               <span className="leading-tight">{step}</span>
             </div>
           ))}
@@ -103,15 +115,12 @@ export default function BootLoader({ onBootComplete, enabled }: BootLoaderProps)
         {/* Progress Bar */}
         <div className="space-y-1.5">
           <div className="flex justify-between items-center text-[10px] font-mono text-zinc-400">
-            <span className="flex items-center gap-1">
-              <Cpu className="w-3 h-3 text-[#ff3b2f]" />
-              <span>ORCHESTRATING RUNTIME</span>
-            </span>
+            {PROGRESS_LABEL}
             <span className="text-zinc-200 font-bold">{progress}%</span>
           </div>
           <div className="h-1.5 w-full bg-zinc-900 rounded-full overflow-hidden border border-zinc-800">
             <div
-              className="h-full bg-[#ff3b2f] transition-all duration-100 ease-out shadow-[0_0_8px_#ff3b2f]"
+              className="h-full bg-[#ff3b2f] transition-[width] duration-100 ease-out shadow-[0_0_8px_#ff3b2f]"
               style={{ width: `${progress}%` }}
             />
           </div>
