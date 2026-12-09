@@ -11,6 +11,37 @@ const GMAIL_COMPOSE_URL = `https://mail.google.com/mail/?view=cm&fs=1&to=${CONTA
 const LINKEDIN_URL = "https://linkedin.com/in/get-in-touch-with-komail-ahmad";
 const MOBILE_UA_REGEX = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i;
 
+const CONTACT_HEADING_LINES = ["Let's make", "something matter."] as const;
+
+const TECH_TEXT_BASE_PROPS = {
+  textTransform: "uppercase",
+  fontWeight: 400,
+  fontSize: 110,
+  reveal: "letter",
+  dashLength: 4,
+  dashGap: 2,
+  specks: 15,
+  intro: "none",
+  introDuration: 2,
+  clickKick: true,
+  guides: false,
+  fontFamily: "",
+  letterSpacing: -0.03,
+  color: "#efeeeb",
+  accentColor: "#ff3b2f",
+  reach: 180,
+  softness: 0.7,
+  lineStyle: "dashed",
+  strokeWidth: 1.5,
+  speed: 1,
+  bounce: 0.4,
+  selection: true,
+  labels: true,
+  align: "left",
+  draggable: true,
+  sweep: true,
+} as const;
+
 function handleEmailClick(e: MouseEvent<HTMLAnchorElement>) {
   if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) {
     return;
@@ -42,68 +73,11 @@ export default function ContactSection() {
           <span className="contact-overline" data-build="type">HAVE A GOOD CHALLENGE?</span>
           <h2 className="contact-heading-tech" id="contact-heading" data-build="type">
             <span className="sr-only">Let&apos;s make something matter.</span>
-            <div className="tech-contact-line">
-              <TechText
-                text="Let's make"
-                textTransform="uppercase"
-                fontWeight={400}
-                fontSize={110}
-                reveal="letter"
-                dashLength={4}
-                dashGap={2}
-                specks={15}
-                intro="none"
-                introDuration={2}
-                clickKick
-                guides={false}
-                fontFamily=""
-                letterSpacing={-0.03}
-                color="#efeeeb"
-                accentColor="#ff3b2f"
-                reach={180}
-                softness={0.7}
-                lineStyle="dashed"
-                strokeWidth={1.5}
-                speed={1}
-                bounce={0.4}
-                selection
-                labels
-                align="left"
-                draggable
-                sweep
-              />
-            </div>
-            <div className="tech-contact-line">
-              <TechText
-                text="something matter."
-                textTransform="uppercase"
-                fontWeight={400}
-                fontSize={110}
-                reveal="letter"
-                dashLength={4}
-                dashGap={2}
-                specks={15}
-                intro="none"
-                introDuration={2}
-                clickKick
-                guides={false}
-                fontFamily=""
-                letterSpacing={-0.03}
-                color="#efeeeb"
-                accentColor="#ff3b2f"
-                reach={180}
-                softness={0.7}
-                lineStyle="dashed"
-                strokeWidth={1.5}
-                speed={1}
-                bounce={0.4}
-                selection
-                labels
-                align="left"
-                draggable
-                sweep
-              />
-            </div>
+            {CONTACT_HEADING_LINES.map((line) => (
+              <div className="tech-contact-line" key={line}>
+                <TechText {...TECH_TEXT_BASE_PROPS} text={line} />
+              </div>
+            ))}
           </h2>
           <p data-build="type">Reach out for conversations about software, applied AI, and research.</p>
           <a
