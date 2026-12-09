@@ -25,6 +25,8 @@ export default function BootLoader({ onBootComplete, enabled }: BootLoaderProps)
   const [visible, setVisible] = useState(enabled);
   const [progress, setProgress] = useState(0);
   const completedRef = useRef(false);
+  const onBootCompleteRef = useRef(onBootComplete);
+  onBootCompleteRef.current = onBootComplete;
 
   const stepIndex = Math.min(
     MAX_STEP_INDEX,
@@ -32,38 +34,41 @@ export default function BootLoader({ onBootComplete, enabled }: BootLoaderProps)
   );
 
   useEffect(() => {
-    if (!enabled) {
-      setVisible(false);
-      if (!completedRef.current) {
-        completedRef.current = true;
-        onBootComplete();
-      }
-      return;
-    }
-    if (completedRef.current) return;
     const finish = () => {
       if (completedRef.current) return;
       completedRef.current = true;
       setVisible(false);
-      onBootComplete();
+      onBootCompleteRef.current();
     };
+
+    if (!enabled) {
+      setVisible(false);
+      finish();
+      return;
+    }
+    if (completedRef.current) return;
+
+    let currentProgress = 0;
+    let finishTimeout: ReturnType<typeof setTimeout> | null = null;
+
     // Hard ceiling safety timeout: Never exceed 950ms under any circumstances
     const safetyTimeout = setTimeout(finish, SAFETY_TIMEOUT_MS);
     const interval = setInterval(() => {
-      setProgress((prev) => {
-        if (prev >= 100) {
-          clearInterval(interval);
-          setTimeout(finish, FINISH_DELAY_MS);
-          return 100;
-        }
-        return prev + PROGRESS_INCREMENT;
-      });
+      if (currentProgress >= 100) {
+        clearInterval(interval);
+        finishTimeout = setTimeout(finish, FINISH_DELAY_MS);
+        return;
+      }
+      currentProgress += PROGRESS_INCREMENT;
+      setProgress(currentProgress);
     }, BOOT_INTERVAL_MS);
+
     return () => {
       clearInterval(interval);
       clearTimeout(safetyTimeout);
+      if (finishTimeout !== null) clearTimeout(finishTimeout);
     };
-  }, [enabled, onBootComplete]);
+  }, [enabled]);
 
   if (!enabled || !visible) return null;
 
