@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect, useRef, useCallback, type CSSProperties, type MouseEvent } from "react";
+import React, { memo, useState, useEffect, useRef, useCallback, type CSSProperties, type MouseEvent } from "react";
 import { Download, ArrowUpRight } from "lucide-react";
 
 const NAV_LINKS = [
@@ -18,6 +18,58 @@ const MOBILE_ITEM_STYLES: readonly CSSProperties[] = NAV_LINKS.map(
   (_, idx) => ({ "--nav-idx": idx }) as CSSProperties
 );
 const MOBILE_RESUME_STYLE = { "--nav-idx": NAV_LINKS.length } as CSSProperties;
+
+const BRAND_CONTENT = (
+  <>
+    <div className="w-8 h-8 rounded-md bg-white/[0.06] border border-white/[0.14] flex items-center justify-center group-hover:border-[#ff3b2f] group-hover:bg-[#ff3b2f]/10 transition-colors">
+      <span className="font-anton text-sm text-[#ff3b2f]">MK</span>
+    </div>
+    <div className="flex flex-col">
+      <span className="font-anton text-base tracking-wider uppercase text-white group-hover:text-zinc-200 transition-colors">
+        Komail Ahmad Khalil
+      </span>
+      <span className="font-mono text-[10px] text-zinc-400 tracking-wide uppercase">
+        SE &amp; AI SPECIALIST
+      </span>
+    </div>
+  </>
+);
+
+const DESKTOP_LINK_PREFIX = (
+  <span className="text-[#ff3b2f] select-none font-bold mr-1">//</span>
+);
+
+const DESKTOP_RESUME_LINK = (
+  <a
+    href="/resume.pdf"
+    download="Komail_Ahmad_Khalil_Resume.pdf"
+    className="glass-nav-pill hidden sm:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-md text-zinc-100 hover:text-white font-mono text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#ff3b2f]"
+  >
+    <Download className="w-3.5 h-3.5 text-[#ff3b2f]" />
+    <span>Resume</span>
+  </a>
+);
+
+const HAMBURGER_ICON = (
+  <span className="hamburger-box" aria-hidden="true">
+    <span className="hamburger-line" />
+    <span className="hamburger-line" />
+    <span className="hamburger-line" />
+  </span>
+);
+
+const MOBILE_ARROW_ICON = (
+  <ArrowUpRight className="w-4 h-4 text-zinc-500" aria-hidden="true" />
+);
+
+const MOBILE_RESUME_CONTENT = (
+  <>
+    <Download className="w-4 h-4" />
+    <span>Download Resume</span>
+  </>
+);
+
+const TRANSIT_BEAM = <span className="nav-transit-beam" aria-hidden="true" />;
 
 function waitForScrollSettle(targetY: number, maxWaitMs = 1100): Promise<void> {
   if (Math.abs(window.scrollY - targetY) <= 4) {
@@ -72,7 +124,7 @@ async function scrollToYAsync(targetY: number, reducedMotion: boolean): Promise<
   }
 }
 
-export default function Navbar() {
+const Navbar = memo(function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeHref, setActiveHref] = useState<string>("#top");
@@ -353,17 +405,7 @@ export default function Navbar() {
             onClick={handleDesktopLinkClick}
             className="flex items-center gap-2.5 group focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#ff3b2f] rounded active:scale-[0.98] transition-transform"
           >
-            <div className="w-8 h-8 rounded-md bg-white/[0.06] border border-white/[0.14] flex items-center justify-center group-hover:border-[#ff3b2f] group-hover:bg-[#ff3b2f]/10 transition-colors">
-              <span className="font-anton text-sm text-[#ff3b2f]">MK</span>
-            </div>
-            <div className="flex flex-col">
-              <span className="font-anton text-base tracking-wider uppercase text-white group-hover:text-zinc-200 transition-colors">
-                Komail Ahmad Khalil
-              </span>
-              <span className="font-mono text-[10px] text-zinc-400 tracking-wide uppercase">
-                SE &amp; AI SPECIALIST
-              </span>
-            </div>
+            {BRAND_CONTENT}
           </a>
           {/* Desktop Nav Links */}
           <nav
@@ -380,21 +422,14 @@ export default function Navbar() {
                 onClick={handleDesktopLinkClick}
                 className="glass-nav-link text-zinc-300 hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#ff3b2f]"
               >
-                <span className="text-[#ff3b2f] select-none font-bold mr-1">//</span>
+                {DESKTOP_LINK_PREFIX}
                 {link.name}
               </a>
             ))}
           </nav>
           {/* Right Action: Resume Download & Mobile Hamburger */}
           <div className="flex items-center gap-2.5">
-            <a
-              href="/resume.pdf"
-              download="Komail_Ahmad_Khalil_Resume.pdf"
-              className="glass-nav-pill hidden sm:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-md text-zinc-100 hover:text-white font-mono text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#ff3b2f]"
-            >
-              <Download className="w-3.5 h-3.5 text-[#ff3b2f]" />
-              <span>Resume</span>
-            </a>
+            {DESKTOP_RESUME_LINK}
             {/* Animated Morphing Hamburger Button */}
             <button
               type="button"
@@ -404,11 +439,7 @@ export default function Navbar() {
               aria-controls="mobile-nav-drawer"
               aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
             >
-              <span className="hamburger-box" aria-hidden="true">
-                <span className="hamburger-line" />
-                <span className="hamburger-line" />
-                <span className="hamburger-line" />
-              </span>
+              {HAMBURGER_ICON}
             </button>
           </div>
         </div>
@@ -439,7 +470,7 @@ export default function Navbar() {
                       <span className="mobile-nav-idx text-[11px] text-zinc-500">{link.index}</span>
                       <span className="tracking-wide">{link.name}</span>
                     </span>
-                    <ArrowUpRight className="w-4 h-4 text-zinc-500" aria-hidden="true" />
+                    {MOBILE_ARROW_ICON}
                   </a>
                 ))}
               </div>
@@ -453,16 +484,17 @@ export default function Navbar() {
                   onClick={closeMobileMenu}
                   className="inline-flex w-full justify-center items-center gap-2 px-4 py-3 rounded-lg bg-[#ff3b2f] hover:bg-[#ff5045] active:scale-[0.99] text-white font-medium text-xs uppercase tracking-wider shadow-[0_8px_24px_-6px_rgba(255,59,47,0.55)] transition-all"
                 >
-                  <Download className="w-4 h-4" />
-                  <span>Download Resume</span>
+                  {MOBILE_RESUME_CONTENT}
                 </a>
               </div>
             </nav>
           </div>
         </div>
         {/* Photonic glass edge transit beam during smooth navigation */}
-        <span className="nav-transit-beam" aria-hidden="true" />
+        {TRANSIT_BEAM}
       </header>
     </>
   );
-}
+});
+
+export default Navbar;
