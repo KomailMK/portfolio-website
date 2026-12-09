@@ -1,22 +1,36 @@
 "use client";
 import React, { useEffect, useState, useRef } from "react";
 import { Terminal, Cpu } from "lucide-react";
+
 interface BootLoaderProps {
   onBootComplete: () => void;
   enabled: boolean;
 }
+
+const BOOT_STEPS = [
+  "BOOTING ANTIGRAVITY ENGINE v2.6...",
+  "SPAWNING 12 AUTONOMOUS AGENTS (SCOUT, LAYOUT, TYPESET, MOTION, QA...)",
+  "LOCATING [data-build] DOM TARGETS & TOPOLOGY...",
+  "DISPATCHING WORKERS TO VIEWPORT CHANNELS...",
+  "READY. COMMENCING REAL-TIME ASSEMBLY.",
+] as const;
+
+const MAX_STEP_INDEX = BOOT_STEPS.length - 1;
+const SAFETY_TIMEOUT_MS = 950;
+const BOOT_INTERVAL_MS = 130;
+const FINISH_DELAY_MS = 120;
+const PROGRESS_INCREMENT = 25;
+
 export default function BootLoader({ onBootComplete, enabled }: BootLoaderProps) {
   const [visible, setVisible] = useState(enabled);
   const [progress, setProgress] = useState(0);
-  const [stepIndex, setStepIndex] = useState(0);
   const completedRef = useRef(false);
-  const steps = [
-    "BOOTING ANTIGRAVITY ENGINE v2.6...",
-    "SPAWNING 12 AUTONOMOUS AGENTS (SCOUT, LAYOUT, TYPESET, MOTION, QA...)",
-    "LOCATING [data-build] DOM TARGETS & TOPOLOGY...",
-    "DISPATCHING WORKERS TO VIEWPORT CHANNELS...",
-    "READY. COMMENCING REAL-TIME ASSEMBLY.",
-  ];
+
+  const stepIndex = Math.min(
+    MAX_STEP_INDEX,
+    Math.floor((progress / 100) * MAX_STEP_INDEX)
+  );
+
   useEffect(() => {
     if (!enabled) {
       setVisible(false);
@@ -34,29 +48,25 @@ export default function BootLoader({ onBootComplete, enabled }: BootLoaderProps)
       onBootComplete();
     };
     // Hard ceiling safety timeout: Never exceed 950ms under any circumstances
-    const safetyTimeout = setTimeout(finish, 950);
+    const safetyTimeout = setTimeout(finish, SAFETY_TIMEOUT_MS);
     const interval = setInterval(() => {
       setProgress((prev) => {
         if (prev >= 100) {
           clearInterval(interval);
-          setTimeout(finish, 120);
+          setTimeout(finish, FINISH_DELAY_MS);
           return 100;
         }
-        const next = prev + 25;
-        const currentIdx = Math.min(
-          steps.length - 1,
-          Math.floor((next / 100) * (steps.length - 1))
-        );
-        setStepIndex(currentIdx);
-        return next;
+        return prev + PROGRESS_INCREMENT;
       });
-    }, 130);
+    }, BOOT_INTERVAL_MS);
     return () => {
       clearInterval(interval);
       clearTimeout(safetyTimeout);
     };
-  }, [enabled, onBootComplete, steps.length]);
+  }, [enabled, onBootComplete]);
+
   if (!enabled || !visible) return null;
+
   return (
     <div className="boot-loader is-active fixed inset-0 z-50 flex items-center justify-center bg-[#09090b] px-4 select-none">
       <div className="w-full max-w-md border border-zinc-800 bg-zinc-950/90 p-5 shadow-2xl backdrop-blur-md rounded-lg">
@@ -73,7 +83,7 @@ export default function BootLoader({ onBootComplete, enabled }: BootLoaderProps)
         </div>
         {/* Console Log */}
         <div className="space-y-2 mb-5 font-mono text-xs">
-          {steps.slice(0, stepIndex + 1).map((step, idx) => (
+          {BOOT_STEPS.slice(0, stepIndex + 1).map((step, idx) => (
             <div
               key={idx}
               className={`flex items-start gap-2 ${
