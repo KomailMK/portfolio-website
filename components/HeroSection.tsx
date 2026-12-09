@@ -1,29 +1,28 @@
 "use client";
-import React from "react";
+import React, { type MouseEvent } from "react";
 import Image from "next/image";
 import { ArrowDown, ArrowDownRight, ArrowUpRight } from "lucide-react";
 import SplitText from "./SplitText";
 import TextType from "./TextType";
-export default function HeroSection() {
-  const handleEmailClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) {
-      return;
-    }
-    const isMobile =
-      typeof navigator !== "undefined" &&
-      /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
-        navigator.userAgent
-      );
-    if (!isMobile) {
-      e.preventDefault();
-      window.open(
-        "https://mail.google.com/mail/?view=cm&fs=1&to=komikhalils091@gmail.com",
-        "_blank",
-        "noopener,noreferrer"
-      );
-    }
-  };
 
+const CONTACT_EMAIL = "komikhalils091@gmail.com";
+const MAILTO_HREF = `mailto:${CONTACT_EMAIL}`;
+const GMAIL_COMPOSE_URL = `https://mail.google.com/mail/?view=cm&fs=1&to=${CONTACT_EMAIL}`;
+const MOBILE_UA_REGEX = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i;
+
+function handleEmailClick(e: MouseEvent<HTMLAnchorElement>) {
+  if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) {
+    return;
+  }
+  const isMobile =
+    typeof navigator !== "undefined" && MOBILE_UA_REGEX.test(navigator.userAgent);
+  if (!isMobile) {
+    e.preventDefault();
+    window.open(GMAIL_COMPOSE_URL, "_blank", "noopener,noreferrer");
+  }
+}
+
+export default function HeroSection() {
   return (
     <header className="hero pt-16 sm:pt-20" id="top">
       <div className="hero-noise" aria-hidden="true" />
@@ -141,7 +140,7 @@ export default function HeroSection() {
             </a>
             <a
               className="text-link"
-              href="mailto:komikhalils091@gmail.com"
+              href={MAILTO_HREF}
               onClick={handleEmailClick}
               data-build="type"
             >
