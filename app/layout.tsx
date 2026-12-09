@@ -1,28 +1,46 @@
 import type { Metadata } from "next";
+import type { CSSProperties, ReactNode } from "react";
 import { Anton, Geist, Geist_Mono, Caveat_Brush } from "next/font/google";
 import "./globals.css";
+
 const anton = Anton({
   variable: "--font-anton",
   subsets: ["latin"],
   weight: "400",
   display: "swap",
 });
+
 const geist = Geist({
   variable: "--font-geist",
   subsets: ["latin"],
   display: "swap",
 });
+
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
   display: "swap",
 });
+
 const caveatBrush = Caveat_Brush({
   variable: "--font-caveat-brush",
   subsets: ["latin"],
   weight: "400",
   display: "swap",
 });
+
+const FONT_CLASS_NAME = `${anton.variable} ${geist.variable} ${geistMono.variable} ${caveatBrush.variable}`;
+
+const HTML_STYLE: CSSProperties & Record<"--font-geist-sans", string> = {
+  // ensure any --font-geist-sans consumers also match
+  "--font-geist-sans": "var(--font-geist)",
+};
+
+const BUILD_MODE_SCRIPT = {
+  __html:
+    '(function(){try{var p=location.search?new URLSearchParams(location.search).get("agents"):null;if(p==="on"||(p!=="off"&&localStorage.getItem("portfolio_agents")==="true"&&!matchMedia("(prefers-reduced-motion: reduce)").matches)){document.documentElement.classList.add("build-mode");}}catch(e){}})();',
+};
+
 export const metadata: Metadata = {
   title: "Komail Ahmad Khalil | Software Engineer & AI Specialist",
   description:
@@ -41,56 +59,28 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: "Komail Ahmad Khalil" }],
   icons: {
-    icon: [
-      { url: "/me.png", type: "image/png" },
-      { url: "/me.png", sizes: "32x32", type: "image/png" },
-      { url: "/me.png", sizes: "16x16", type: "image/png" },
-    ],
+    icon: { url: "/me.png", type: "image/png" },
     shortcut: "/me.png",
     apple: "/me.png",
   },
 };
+
 export default function RootLayout({
   children,
 }: Readonly<{
-  children: React.ReactNode;
+  children: ReactNode;
 }>) {
   return (
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${anton.variable} ${geist.variable} ${geistMono.variable} ${caveatBrush.variable}`}
-      style={{
-        // ensure any --font-geist-sans consumers also match
-        ["--font-geist-sans" as string]: "var(--font-geist)",
-      }}>
+      className={FONT_CLASS_NAME}
+      style={HTML_STYLE}
+    >
       <head>
-        <link rel="icon" type="image/png" href="/me.png" />
-        <link rel="shortcut icon" type="image/png" href="/me.png" />
-        <link rel="apple-touch-icon" href="/me.png" />
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              (function() {
-                try {
-                  var params = new URLSearchParams(window.location.search);
-                  var agentsParam = params.get('agents');
-                  var saved = localStorage.getItem('portfolio_agents');
-                  var prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-                  var enabled = agentsParam === 'on' ? true : agentsParam === 'off' ? false : (saved !== null ? saved === 'true' : false);
-                  if (prefersReduced && agentsParam !== 'on') enabled = false;
-                  if (enabled) {
-                    document.documentElement.classList.add('build-mode');
-                  }
-                } catch(e) {}
-              })();
-            `,
-          }}
-        />
+        <script dangerouslySetInnerHTML={BUILD_MODE_SCRIPT} />
       </head>
-      <body>
-        {children}
-      </body>
+      <body>{children}</body>
     </html>
   );
 }
