@@ -1,9 +1,27 @@
 "use client";
 
-import React, { type ReactNode } from "react";
+import React, { type MouseEvent, type ReactNode } from "react";
 import { Mail, Linkedin, ArrowUpRight } from "lucide-react";
 import TechText from "./TechText";
 import CrystalizedBall from "./CrystalizedBall";
+
+const CONTACT_EMAIL = "komikhalils091@gmail.com";
+const MAILTO_HREF = `mailto:${CONTACT_EMAIL}`;
+const GMAIL_COMPOSE_URL = `https://mail.google.com/mail/?view=cm&fs=1&to=${CONTACT_EMAIL}`;
+const LINKEDIN_URL = "https://linkedin.com/in/get-in-touch-with-komail-ahmad";
+const MOBILE_UA_REGEX = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i;
+
+function handleEmailClick(e: MouseEvent<HTMLAnchorElement>) {
+  if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) {
+    return;
+  }
+  const isMobile =
+    typeof navigator !== "undefined" && MOBILE_UA_REGEX.test(navigator.userAgent);
+  if (!isMobile) {
+    e.preventDefault();
+    window.open(GMAIL_COMPOSE_URL, "_blank", "noopener,noreferrer");
+  }
+}
 
 function SectionLabel({ children }: { children: ReactNode }) {
   return (
@@ -15,25 +33,6 @@ function SectionLabel({ children }: { children: ReactNode }) {
 }
 
 export default function ContactSection() {
-  const handleEmailClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) {
-      return;
-    }
-    const isMobile =
-      typeof navigator !== "undefined" &&
-      /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
-        navigator.userAgent
-      );
-    if (!isMobile) {
-      e.preventDefault();
-      window.open(
-        "https://mail.google.com/mail/?view=cm&fs=1&to=komikhalils091@gmail.com",
-        "_blank",
-        "noopener,noreferrer"
-      );
-    }
-  };
-
   return (
     <section className="section contact-section" id="contact" aria-labelledby="contact-heading">
       <SectionLabel>THE NEXT CHAPTER</SectionLabel>
@@ -109,7 +108,7 @@ export default function ContactSection() {
           <p data-build="type">Reach out for conversations about software, applied AI, and research.</p>
           <a
             className="button button-primary contact-button"
-            href="mailto:komikhalils091@gmail.com"
+            href={MAILTO_HREF}
             onClick={handleEmailClick}
             data-build="pop"
           >
@@ -154,12 +153,12 @@ export default function ContactSection() {
 
       <footer className="site-footer">
         <a className="footer-brand" href="#top" data-build="type">MK</a>
-        <span className="footer-note" data-build="type" style={{ fontSize: '10px', lineHeight: '1.5' }}>
-          Data Science & AI Specialist
+        <span className="footer-note" data-build="type" style={{ fontSize: "10px", lineHeight: "1.5" }}>
+          Data Science &amp; AI Specialist
         </span>
         <div className="footer-links" data-build="pop">
           <a
-            href="mailto:komikhalils091@gmail.com"
+            href={MAILTO_HREF}
             onClick={handleEmailClick}
             aria-label="Email Komail Ahmad Khalil"
             title="Email"
@@ -167,7 +166,7 @@ export default function ContactSection() {
             <Mail size={17} />
           </a>
           <a
-            href="https://linkedin.com/in/get-in-touch-with-komail-ahmad"
+            href={LINKEDIN_URL}
             target="_blank"
             rel="noreferrer"
             aria-label="LinkedIn"
