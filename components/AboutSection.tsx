@@ -2,7 +2,7 @@
 import React, { memo, type ReactNode } from "react";
 import TechText from "./TechText";
 
-const skills = [
+const SKILLS = [
   {
     group: "Build",
     items: "Full-stack development · Responsive web apps · RESTful APIs · Database-driven products",
@@ -19,9 +19,9 @@ const skills = [
     group: "Ways of working",
     items: "Cross-functional collaboration · Research · Technical reporting · Agile",
   },
-];
+] as const;
 
-const principles = [
+const PRINCIPLES = [
   {
     number: "01",
     title: "Make complexity useful.",
@@ -42,7 +42,37 @@ const principles = [
     title: "Learn through research.",
     body: "Pair practical engineering with careful experimentation and evaluation.",
   },
-];
+] as const;
+
+const TECH_TEXT_PROPS = {
+  text: "Thoughtful by design.",
+  textTransform: "uppercase",
+  fontWeight: 400,
+  fontSize: 110,
+  reveal: "letter",
+  dashLength: 4,
+  dashGap: 2,
+  specks: 15,
+  intro: "none",
+  introDuration: 2,
+  clickKick: true,
+  guides: false,
+  fontFamily: "",
+  letterSpacing: -0.03,
+  color: "#efeeeb",
+  accentColor: "#ff3b2f",
+  reach: 180,
+  softness: 0.7,
+  lineStyle: "dashed",
+  strokeWidth: 1.5,
+  speed: 1,
+  bounce: 0.4,
+  selection: true,
+  labels: true,
+  align: "left",
+  draggable: true,
+  sweep: true,
+} as const;
 
 const SectionLabel = memo(function SectionLabel({ children }: { children: ReactNode }) {
   return (
@@ -60,36 +90,8 @@ const AboutSection = memo(function AboutSection() {
         <div className="about-main">
           <SectionLabel>A LITTLE ABOUT ME</SectionLabel>
           <h2 className="section-heading section-heading-tech" id="about-heading" data-build="type">
-            <span className="sr-only">Thoughtful by design.</span>
-            <TechText
-              text="Thoughtful by design."
-              textTransform="uppercase"
-              fontWeight={400}
-              fontSize={110}
-              reveal="letter"
-              dashLength={4}
-              dashGap={2}
-              specks={15}
-              intro="none"
-              introDuration={2}
-              clickKick
-              guides={false}
-              fontFamily=""
-              letterSpacing={-0.03}
-              color="#efeeeb"
-              accentColor="#ff3b2f"
-              reach={180}
-              softness={0.7}
-              lineStyle="dashed"
-              strokeWidth={1.5}
-              speed={1}
-              bounce={0.4}
-              selection
-              labels
-              align="left"
-              draggable
-              sweep
-            />
+            <span className="sr-only">{TECH_TEXT_PROPS.text}</span>
+            <TechText {...TECH_TEXT_PROPS} />
           </h2>
           <div className="about-copy">
             <p data-build="type">
@@ -110,7 +112,7 @@ const AboutSection = memo(function AboutSection() {
               <span className="subsection-rule" aria-hidden="true" />
             </div>
             <div className="skills-grid">
-              {skills.map((skill) => (
+              {SKILLS.map((skill) => (
                 <div className="skill-cell" key={skill.group} data-build="pop">
                   <span data-build="type">{skill.group}</span>
                   <p data-build="type">{skill.items}</p>
@@ -124,7 +126,7 @@ const AboutSection = memo(function AboutSection() {
             <span>WHAT I BELIEVE</span>
             <span className="subsection-rule" aria-hidden="true" />
           </div>
-          {principles.map((principle) => (
+          {PRINCIPLES.map((principle) => (
             <article className="principle" key={principle.number} data-build="pop">
               <span className="principle-number" data-build="type">{principle.number}</span>
               <div>
