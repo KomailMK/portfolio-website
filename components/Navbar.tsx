@@ -87,6 +87,9 @@ export default function Navbar() {
   const arrivedElRef = useRef<HTMLElement | null>(null);
   const activeNavRef = useRef(false);
 
+  const closeMobileMenu = useCallback(() => setMobileMenuOpen(false), []);
+  const toggleMobileMenu = useCallback(() => setMobileMenuOpen((prev) => !prev), []);
+
   useEffect(() => {
     return () => {
       scrollTokenRef.current += 1;
@@ -312,13 +315,29 @@ export default function Navbar() {
     []
   );
 
+  const handleDesktopLinkClick = useCallback(
+    (event: MouseEvent<HTMLAnchorElement>) => {
+      const href = event.currentTarget.getAttribute("href");
+      if (href) void handleNavClick(event, href, false);
+    },
+    [handleNavClick]
+  );
+
+  const handleMobileLinkClick = useCallback(
+    (event: MouseEvent<HTMLAnchorElement>) => {
+      const href = event.currentTarget.getAttribute("href");
+      if (href) void handleNavClick(event, href, true);
+    },
+    [handleNavClick]
+  );
+
   return (
     <>
       {/* Subtle scrim behind mobile menu drawer for focus & outside-tap dismissal */}
       <div
         aria-hidden="true"
         data-open={mobileMenuOpen}
-        onClick={() => setMobileMenuOpen(false)}
+        onClick={closeMobileMenu}
         className="mobile-nav-backdrop md:hidden"
       />
       <header
@@ -331,7 +350,7 @@ export default function Navbar() {
           {/* Brand / Logo */}
           <a
             href="#top"
-            onClick={(e) => handleNavClick(e, "#top")}
+            onClick={handleDesktopLinkClick}
             className="flex items-center gap-2.5 group focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#ff3b2f] rounded active:scale-[0.98] transition-transform"
           >
             <div className="w-8 h-8 rounded-md bg-white/[0.06] border border-white/[0.14] flex items-center justify-center group-hover:border-[#ff3b2f] group-hover:bg-[#ff3b2f]/10 transition-colors">
@@ -358,7 +377,7 @@ export default function Navbar() {
                 href={link.href}
                 data-active={activeHref === link.href}
                 aria-current={activeHref === link.href ? "location" : undefined}
-                onClick={(e) => handleNavClick(e, link.href)}
+                onClick={handleDesktopLinkClick}
                 className="glass-nav-link text-zinc-300 hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#ff3b2f]"
               >
                 <span className="text-[#ff3b2f] select-none font-bold mr-1">//</span>
@@ -379,7 +398,7 @@ export default function Navbar() {
             {/* Animated Morphing Hamburger Button */}
             <button
               type="button"
-              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              onClick={toggleMobileMenu}
               className="hamburger-btn md:hidden text-zinc-200 hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#ff3b2f]"
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-nav-drawer"
@@ -411,7 +430,7 @@ export default function Navbar() {
                     data-active={activeHref === link.href}
                     aria-current={activeHref === link.href ? "location" : undefined}
                     style={MOBILE_ITEM_STYLES[idx]}
-                    onClick={(e) => handleNavClick(e, link.href, true)}
+                    onClick={handleMobileLinkClick}
                     className={`mobile-nav-item flex items-center justify-between py-3.5 px-2.5 -mx-2 rounded-lg text-zinc-200 hover:text-white hover:bg-white/[0.05] active:scale-[0.985] ${
                       clickedMobileHref === link.href ? "is-clicked bg-white/[0.09] text-white" : ""
                     }`}
@@ -431,7 +450,7 @@ export default function Navbar() {
                 <a
                   href="/resume.pdf"
                   download="Komail_Ahmad_Khalil_Resume.pdf"
-                  onClick={() => setMobileMenuOpen(false)}
+                  onClick={closeMobileMenu}
                   className="inline-flex w-full justify-center items-center gap-2 px-4 py-3 rounded-lg bg-[#ff3b2f] hover:bg-[#ff5045] active:scale-[0.99] text-white font-medium text-xs uppercase tracking-wider shadow-[0_8px_24px_-6px_rgba(255,59,47,0.55)] transition-all"
                 >
                   <Download className="w-4 h-4" />
