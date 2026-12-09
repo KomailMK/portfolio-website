@@ -1,6 +1,6 @@
 "use client";
 
-import React, { type CSSProperties, type MouseEvent, type ReactNode } from "react";
+import React, { memo, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { Mail, Linkedin, ArrowUpRight } from "lucide-react";
 import TechText from "./TechText";
 import CrystalizedBall from "./CrystalizedBall";
@@ -71,7 +71,6 @@ const CRYSTALIZED_BALL_PROPS = {
   dustSpeed: 1.65,
   speed: 1,
   intro: true,
-  paused: false,
   style: CRYSTALIZED_BALL_STYLE,
 } as const;
 
@@ -101,6 +100,36 @@ function SectionLabel({ children }: { children: ReactNode }) {
   );
 }
 
+const ContactOrb = memo(function ContactOrb() {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [isVisible, setIsVisible] = useState(false);
+
+  useEffect(() => {
+    const node = containerRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") {
+      setIsVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) {
+          setIsVisible(entry.isIntersecting);
+        }
+      },
+      { rootMargin: "200px 0px", threshold: 0 }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div ref={containerRef} className="contact-side-mark" data-build="pop" aria-hidden="true">
+      <CrystalizedBall {...CRYSTALIZED_BALL_PROPS} paused={!isVisible} />
+    </div>
+  );
+});
+
 export default function ContactSection() {
   return (
     <section className="section contact-section" id="contact" aria-labelledby="contact-heading">
@@ -129,9 +158,7 @@ export default function ContactSection() {
           </a>
         </div>
         <div className="contact-side">
-          <div className="contact-side-mark" data-build="pop" aria-hidden="true">
-            <CrystalizedBall {...CRYSTALIZED_BALL_PROPS} />
-          </div>
+          <ContactOrb />
           <span className="contact-location" data-build="type">
             <span className="location-marker" aria-hidden="true" />
             <span>Peshawar, Pakistan</span>
