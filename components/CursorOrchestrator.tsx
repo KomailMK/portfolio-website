@@ -738,10 +738,18 @@ export default function CursorOrchestrator({ children }: { children: React.React
 
     let lastTime = performance.now();
 
-        const syncCursorsToDom = (mobile: boolean) => {
+      const syncCursorsToDom = (mobile: boolean) => {
       const svgSize = mobile ? 26 : 32;
       const svgScale = svgSize / 28;
       const domMap = cursorDomRef.current;
+      const maxPool = ALL_AGENTS_CONFIG.length;
+      const freeScratch: AgentCursor[] = [];
+      const anglesBuf = new Float64Array(maxPool);
+      const wantVxBuf = new Float64Array(maxPool);
+      const wantVyBuf = new Float64Array(maxPool);
+      const orderBuf: number[] = [];
+      const rankBuf = new Int32Array(maxPool);
+
 
       for (const c of cursorsRef.current) {
         const dom = domMap.get(c.id);
