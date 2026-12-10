@@ -66,9 +66,11 @@ const CHILD_APPEARANCE_PROPS = [
 
 interface CachedTarget {
   el: HTMLElement;
+  index: number;
   buildType: BuildType;
   twinKey: string | null;
   twinScope: Element;
+  twinGroup: CachedTarget[] | null;
   parentTargets: HTMLElement[];
   isLongProse: boolean;
 }
