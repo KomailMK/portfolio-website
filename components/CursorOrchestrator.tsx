@@ -1254,13 +1254,16 @@ export default function CursorOrchestrator({ children }: { children: React.React
 
         // =========================================================================
         // D. SWARM REBUILD BOIDS ORBIT & CROWD FOLLOW PHYSICS
-        //    Free cursors circulate in Swarm Rebuild's uneven 3-lobed triangular
-        //    pattern. Moving the pointer makes them flock & follow as a crowd,
-        //    then settle evenly around the cursor; sweeping through shatters them.
         // =========================================================================
-        const free = cursorsRef.current.filter((c) => !c.isBuilding);
-        if (free.length > 0) {
-          const isMobileView = vw < 768;
+        freeScratch.length = 0;
+        for (let i = 0; i < cursorsRef.current.length; i++) {
+          const c = cursorsRef.current[i];
+          if (!c.isBuilding) freeScratch.push(c);
+        }
+        const freeCount = freeScratch.length;
+
+        if (freeCount > 0) {
+          const isMobileView = vw < MOBILE_BREAKPOINT;
           const scale = isMobileView ? 0.68 : 1;
           const tSec = currentTime * 0.001;
           const mouse = mouseRef.current;
@@ -1280,15 +1283,17 @@ export default function CursorOrchestrator({ children }: { children: React.React
           const timeSinceMove = currentTime - mouse.lastMoveAt;
           const pointerMoving = mouse.has && timeSinceMove < 180;
 
-          // Compute swarm centroid & average distance to target
+          // Compute swarm centroid & polar angles in one pass
           let sumX = 0;
           let sumY = 0;
-          for (const c of free) {
+          for (let i = 0; i < freeCount; i++) {
+            const c = freeScratch[i];
             sumX += c.x;
             sumY += c.y;
+            anglesBuf[i] = Math.atan2(c.y - aimY, c.x - aimX);
           }
-          const avgX = sumX / free.length;
-          const avgY = sumY / free.length;
+          const avgX = sumX / freeCount;
+          const avgY = sumY / freeCount;
           const crowdLag = Math.hypot(aimX - avgX, aimY - avgY);
 
           const R = 118 * scale * (1 + 0.14 * Math.sin(tSec * 0.55));
@@ -1316,64 +1321,71 @@ export default function CursorOrchestrator({ children }: { children: React.React
           const swirl = Math.tanh(Math.cos(tSec * 0.11) * 3);
           const shattered = currentTime < f.shatterUntil;
 
-          // Sort free cursors by current angle around target for even angular spacing pressure
-          const indexedAngles = free
-            .map((c, idx) => ({ idx, ang: Math.atan2(c.y - aimY, c.x - aimX) }))
-            .sort((a, b) => a.ang - b.ang);
-          const angleRank = new Int32Array(free.length);
-          indexedAngles.forEach((item, rank) => {
-            angleRank[item.idx] = rank;
-          });
+          // Sort free cursors by angle ONLY while angular spacing pressure is active
+          const useEvenSpacing = f.evenBlend > 0.05 && freeCount > 2;
+          if (useEvenSpacing) {
+            orderBuf.length = freeCount;
+            for (let i = 0; i < freeCount; i++) orderBuf[i] = i;
+            orderBuf.sort((a, b) => anglesBuf[a] - anglesBuf[b]);
+            for (let rank = 0; rank < freeCount; rank++) {
+              rankBuf[orderBuf[rank]] = rank;
+            }
+          }
 
-          const wantVx: number[] = [];
-          const wantVy: number[] = [];
+          const cohScale = f.crowdFollow * 1.4;
+          const radPullGain = 4.2 + f.crowdFollow * 2.2;
+          const invFarSpan = 1 / (520 * scale);
+          const evenR = R * 0.96;
 
-          for (let i = 0; i < free.length; i++) {
-            const c = free[i];
+          for (let i = 0; i < freeCount; i++) {
+            const c = freeScratch[i];
             const vx = c.x - aimX;
             const vy = c.y - aimY;
             const d = Math.hypot(vx, vy) || 0.01;
             const nx = vx / d;
             const ny = vy / d;
-            const ang = Math.atan2(vy, vx);
+            const ang = anglesBuf[i];
 
-            // Uneven 3-lobed triangular radius (from Swarm Rebuild `3 * ang`)
             const off = ((c.orbit ?? 110) - 118) * 0.55 * scale;
             const triangularR = R * (1 + 0.36 * Math.sin(3 * ang + tSec * 0.65)) + off;
-            const evenR = R * 0.96;
             const rr = triangularR * (1 - f.evenBlend) + evenR * f.evenBlend;
 
-            // Even angular spacing pressure when settling after a pointer move
             let spacingTang = 0;
-            if (f.evenBlend > 0.05 && free.length > 2) {
-              const rank = angleRank[i];
-              const prev = indexedAngles[(rank - 1 + free.length) % free.length].ang;
-              const next = indexedAngles[(rank + 1) % free.length].ang;
-              const gapPrev = ((ang - prev + Math.PI * 2) % (Math.PI * 2)) || 0;
-              const gapNext = ((next - ang + Math.PI * 2) % (Math.PI * 2)) || 0;
+            if (useEvenSpacing) {
+              const rank = rankBuf[i];
+              const prev = anglesBuf[orderBuf[(rank - 1 + freeCount) % freeCount]];
+              const next = anglesBuf[orderBuf[(rank + 1) % freeCount]];
+              const gapPrev = ((ang - prev + TWO_PI) % TWO_PI) || 0;
+              const gapNext = ((next - ang + TWO_PI) % TWO_PI) || 0;
               spacingTang = clamp((gapNext - gapPrev) * 140, -160, 160) * f.evenBlend;
             }
 
             const spinMult = 0.72 + (c.spinRate ?? 1.2) * 0.18;
             const baseTang = 285 * scale * spinMult * swirl + spacingTang;
-            const radPull = clamp((rr - d) * (4.2 + f.crowdFollow * 2.2), -2600, 1500);
-            const far = Math.min(1, Math.max(0, (d - rr) / (520 * scale)));
+            const radPull = clamp((rr - d) * radPullGain, -2600, 1500);
+            const far = Math.min(1, Math.max(0, (d - rr) * invFarSpan));
             const curlBoost = (c.curl ?? 0) * 340 * far;
 
-            // Crowd cohesion force toward swarm centroid while chasing moved pointer
-            const cohScale = f.crowdFollow * 1.4;
             const cxForce = (avgX - c.x) * cohScale;
             const cyForce = (avgY - c.y) * cohScale;
 
-            wantVx.push(-ny * baseTang + nx * radPull - ny * curlBoost + cxForce);
-            wantVy.push(nx * baseTang + ny * radPull + nx * curlBoost + cyForce);
+            wantVxBuf[i] = -ny * baseTang + nx * radPull - ny * curlBoost + cxForce;
+            wantVyBuf[i] = nx * baseTang + ny * radPull + nx * curlBoost + cyForce;
           }
 
           const neighborR = 96 * scale;
           const sepR = (38 + f.evenBlend * 14) * scale;
+          const maxInteractR = neighborR > sepR ? neighborR : sepR;
+          const maxInteractRSq = maxInteractR * maxInteractR;
+          const alignWeight = 0.28 + f.crowdFollow * 0.16;
+          const R0 = 46 * scale;
+          const R0Sq = R0 * R0;
+          const rotLerp = 1 - Math.exp(-dt * 9);
+          const blastDrag = shattered ? Math.exp(-dt * 2.4) : 1;
+          const spinDrag = shattered ? Math.exp(-dt * 1.9) : 1;
 
-          for (let i = 0; i < free.length; i++) {
-            const c = free[i];
+          for (let i = 0; i < freeCount; i++) {
+            const c = freeScratch[i];
             c.actionState = "FREE";
             c.shape = "arrow";
             c.press = 0;
@@ -1382,11 +1394,9 @@ export default function CursorOrchestrator({ children }: { children: React.React
             let cvy = c.vy ?? 0;
 
             if (shattered) {
-              // Blast burst coasting with air drag and tumbling spin
-              const drag = Math.exp(-dt * 2.4);
-              cvx *= drag;
-              cvy *= drag;
-              c.spin = (c.spin ?? 0) * Math.exp(-dt * 1.9);
+              cvx *= blastDrag;
+              cvy *= blastDrag;
+              c.spin = (c.spin ?? 0) * spinDrag;
               c.rotation = (c.rotation ?? 0) + (c.spin ?? 0) * dt;
               c.x += cvx * dt;
               c.y += cvy * dt;
@@ -1401,12 +1411,14 @@ export default function CursorOrchestrator({ children }: { children: React.React
             let sx = 0;
             let sy = 0;
 
-            for (let j = 0; j < free.length; j++) {
+            for (let j = 0; j < freeCount; j++) {
               if (j === i) continue;
-              const q = free[j];
+              const q = freeScratch[j];
               const dx = c.x - q.x;
               const dy = c.y - q.y;
-              const d = Math.hypot(dx, dy) || 0.01;
+              const dSq = dx * dx + dy * dy;
+              if (dSq >= maxInteractRSq) continue;
+              const d = Math.sqrt(dSq) || 0.01;
               if (d < neighborR) {
                 const w = 1 - d / neighborR;
                 ax += (q.vx ?? 0) * w;
@@ -1420,29 +1432,30 @@ export default function CursorOrchestrator({ children }: { children: React.React
               }
             }
 
-            let fx = wantVx[i] + sx;
-            let fy = wantVy[i] + sy;
+            let fx = wantVxBuf[i] + sx;
+            let fy = wantVyBuf[i] + sy;
             if (wsum > 0) {
-              const alignWeight = 0.28 + f.crowdFollow * 0.16;
               fx = fx * (1 - alignWeight) + (ax / wsum) * alignWeight;
               fy = fy * (1 - alignWeight) + (ay / wsum) * alignWeight;
             }
 
             const distBeyond = Math.max(0, Math.hypot(c.x - aimX, c.y - aimY) - 165 * scale);
             const maxV = (c.speed ?? 650) * (1.25 + Math.min(3.2, distBeyond / 85));
-            const fl = Math.hypot(fx, fy);
-            if (fl > maxV) {
-              fx *= maxV / fl;
-              fy *= maxV / fl;
+            const flSq = fx * fx + fy * fy;
+            if (flSq > maxV * maxV) {
+              const s = maxV / Math.sqrt(flSq);
+              fx *= s;
+              fy *= s;
             }
 
             let gx = (fx - cvx) * 6;
             let gy = (fy - cvy) * 6;
             const maxF = (c.force ?? 1700) * (1.35 + Math.min(4.8, distBeyond / 50));
-            const gl = Math.hypot(gx, gy);
-            if (gl > maxF) {
-              gx *= maxF / gl;
-              gy *= maxF / gl;
+            const glSq = gx * gx + gy * gy;
+            if (glSq > maxF * maxF) {
+              const s = maxF / Math.sqrt(glSq);
+              gx *= s;
+              gy *= s;
             }
 
             cvx += gx * dt;
@@ -1481,14 +1494,8 @@ export default function CursorOrchestrator({ children }: { children: React.React
           }
         }
 
-            if (Math.hypot(cvx, cvy) >= 24) {
-              const targetRot = Math.atan2(cvy, cvx) * RAD_TO_DEG + 128;
-              c.rotation = lerpAngle(c.rotation ?? 0, targetRot, 1 - Math.exp(-dt * 9));
-            }
-          }
-        }
-
         syncCursorsToDom(vw < MOBILE_BREAKPOINT);
+
 
       }
 
@@ -1520,7 +1527,7 @@ export default function CursorOrchestrator({ children }: { children: React.React
       }
     };
 
-        const onPointerMove = (e: PointerEvent) => {
+    const onPointerMove = (e: PointerEvent) => {
       const m = mouseRef.current;
       const now = performance.now();
       const x = e.clientX;
@@ -1587,6 +1594,7 @@ export default function CursorOrchestrator({ children }: { children: React.React
         shatter(nearX, nearY, vxMs, vyMs);
       }
     };
+
 
 
     const onPointerDown = (e: PointerEvent) => {
