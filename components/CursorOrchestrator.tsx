@@ -24,7 +24,7 @@ const ALL_AGENTS_CONFIG = [
   { id: "a13", color: "#EC4899", bg: "rgba(236,72,153,0.28)" },
   { id: "a14", color: "#84CC16", bg: "rgba(132,204,22,0.28)" },
   { id: "a15", color: "#6366F1", bg: "rgba(99,102,241,0.28)" },
-];
+] as const;
 
 const BLUE = "#0D99FF";
 const RED = "#F24822";
