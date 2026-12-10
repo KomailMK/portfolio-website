@@ -740,15 +740,18 @@ export default function CursorOrchestrator({ children }: { children: React.React
             }
           }
         }
-
         // =========================================================================
         // B. INCREMENTAL VIEWPORT DISCOVERY & PASSED-ELEMENT FINALIZATION
         // =========================================================================
         const nextRemaining: CachedTarget[] = [];
         const visibleCandidates: { entry: CachedTarget; rect: DOMRect }[] = [];
-        const busyEls = new Set(activeTasksRef.current.map((t) => t.element));
+        const busyEls = new Set<HTMLElement>();
+        for (let i = 0; i < activeTasksRef.current.length; i++) {
+          busyEls.add(activeTasksRef.current[i].element);
+        }
 
-        for (const entry of remainingRef.current) {
+        for (let i = 0; i < remainingRef.current.length; i++) {
+          const entry = remainingRef.current[i];
           const el = entry.el;
           if (!el.isConnected || el.dataset.built === "true") continue;
 
@@ -770,43 +773,55 @@ export default function CursorOrchestrator({ children }: { children: React.React
         }
         remainingRef.current = nextRemaining;
 
-        visibleCandidates.sort((a, b) => {
-          const topDiff = a.rect.top - b.rect.top;
-          if (Math.abs(topDiff) > 20) return topDiff;
-          return a.rect.left - b.rect.left;
-        });
+        if (visibleCandidates.length > 1) {
+          visibleCandidates.sort((a, b) => {
+            const topDiff = a.rect.top - b.rect.top;
+            if (Math.abs(topDiff) > 20) return topDiff;
+            return a.rect.left - b.rect.left;
+          });
+        }
 
-        for (const { entry, rect } of visibleCandidates) {
-          const idleCursors = cursorsRef.current.filter((c) => !c.isBuilding);
-          if (idleCursors.length === 0) break;
+        let idleCount = 0;
+        for (let i = 0; i < cursorsRef.current.length; i++) {
+          if (!cursorsRef.current[i].isBuilding) idleCount++;
+        }
 
+        for (let i = 0; i < visibleCandidates.length; i++) {
+          if (idleCount === 0) break;
+          const { entry, rect } = visibleCandidates[i];
           const targetEl = entry.el;
           let source: HTMLElement | undefined;
 
-          // Match similar built sibling divs inside same section for option-drag copying
-          if (entry.twinKey && !entry.isLongProse && rect.height < vh * 0.72) {
-            const matches = targetsRef.current.filter(
-              (cand) => cand.el !== targetEl && cand.twinKey === entry.twinKey && cand.twinScope === entry.twinScope
-            );
-            if (matches.length > 0) {
-              let bestSrc: HTMLElement | undefined;
-              let bestDist = Infinity;
-              for (const m of matches) {
-                if (m.el.dataset.built !== "true" || busyEls.has(m.el)) continue;
-                const sr = m.el.getBoundingClientRect();
-                if (!isOnScreen(sr) || !sizeSimilar(sr, rect)) continue;
-                const d = Math.hypot(sr.left - rect.left, sr.top - rect.top);
-                if (d < bestDist) {
-                  bestDist = d;
-                  bestSrc = m.el;
-                }
-              }
-              if (bestSrc) {
-                source = bestSrc;
-              } else if (matches.some((m) => busyEls.has(m.el))) {
-                // Wait for the first sibling card/block in the row/grid to appear, then duplicate it
+          // Match pre-grouped twin siblings inside the same section for option-drag copying
+          if (entry.twinGroup && entry.twinGroup.length > 1 && !entry.isLongProse && rect.height < vh * 0.72) {
+            let bestSrc: HTMLElement | undefined;
+            let bestDistSq = Infinity;
+            let hasBusySibling = false;
+
+            for (let j = 0; j < entry.twinGroup.length; j++) {
+              const m = entry.twinGroup[j];
+              if (m.el === targetEl) continue;
+              if (busyEls.has(m.el)) {
+                hasBusySibling = true;
                 continue;
               }
+              if (m.el.dataset.built !== "true") continue;
+              const sr = m.el.getBoundingClientRect();
+              if (!isOnScreen(sr) || !sizeSimilar(sr, rect)) continue;
+              const dx = sr.left - rect.left;
+              const dy = sr.top - rect.top;
+              const dSq = dx * dx + dy * dy;
+              if (dSq < bestDistSq) {
+                bestDistSq = dSq;
+                bestSrc = m.el;
+              }
+            }
+
+            if (bestSrc) {
+              source = bestSrc;
+            } else if (hasBusySibling) {
+              // Wait for the first sibling card/block in the row/grid to appear, then duplicate it
+              continue;
             }
           }
 
@@ -814,9 +829,11 @@ export default function CursorOrchestrator({ children }: { children: React.React
           const anchorX = srcRect ? srcRect.left + Math.min(srcRect.width * 0.42, 68) : rect.left;
           const anchorY = srcRect ? srcRect.top + Math.min(srcRect.height * 0.45, 32) : rect.top;
 
-          let nearest = idleCursors[0];
+          let nearest: AgentCursor | null = null;
           let bestDistSq = Infinity;
-          for (const cand of idleCursors) {
+          for (let j = 0; j < cursorsRef.current.length; j++) {
+            const cand = cursorsRef.current[j];
+            if (cand.isBuilding) continue;
             const dx = cand.x - anchorX;
             const dy = cand.y - anchorY;
             const d2 = dx * dx + dy * dy;
@@ -825,11 +842,13 @@ export default function CursorOrchestrator({ children }: { children: React.React
               nearest = cand;
             }
           }
+          if (!nearest) break;
 
           nearest.isBuilding = true;
+          idleCount--;
           nearest.clicking = false;
           nearest.press = 0;
-          nearest.currentElementId = targetEl.id || `${entry.buildType}-${targetsRef.current.indexOf(entry)}`;
+          nearest.currentElementId = targetEl.id || `${entry.buildType}-${entry.index}`;
 
           const targetW = Math.max(20, rect.width);
           const targetH = Math.max(16, rect.height);
@@ -874,6 +893,7 @@ export default function CursorOrchestrator({ children }: { children: React.React
           activeTasksRef.current.push(task);
           busyEls.add(targetEl);
         }
+
 
         // =========================================================================
         // C. UPDATE ACTIVE TASKS + BUILD IMPERATIVE SWARM REBUILD OVERLAY SVG
