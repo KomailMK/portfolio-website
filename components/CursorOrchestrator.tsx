@@ -157,8 +157,12 @@ function computeTwinMeta(el: HTMLElement): { key: string | null; scope: Element;
 }
 
 function buildTargetRegistry(): CachedTarget[] {
-  const nodes = Array.from(document.querySelectorAll<HTMLElement>("[data-build]"));
-  return nodes.map((el) => {
+  const nodes = document.querySelectorAll<HTMLElement>("[data-build]");
+  const registry: CachedTarget[] = [];
+  const scopeMap = new Map<Element, Map<string, CachedTarget[]>>();
+
+  for (let i = 0; i < nodes.length; i++) {
+    const el = nodes[i];
     const { key, scope, isLongProse } = computeTwinMeta(el);
     const parentTargets: HTMLElement[] = [];
     let p = el.parentElement;
@@ -166,15 +170,36 @@ function buildTargetRegistry(): CachedTarget[] {
       if (p.hasAttribute("data-build")) parentTargets.push(p);
       p = p.parentElement;
     }
-    return {
+
+    let twinGroup: CachedTarget[] | null = null;
+    if (key) {
+      let keyMap = scopeMap.get(scope);
+      if (!keyMap) {
+        keyMap = new Map();
+        scopeMap.set(scope, keyMap);
+      }
+      twinGroup = keyMap.get(key) ?? null;
+      if (!twinGroup) {
+        twinGroup = [];
+        keyMap.set(key, twinGroup);
+      }
+    }
+
+    const entry: CachedTarget = {
       el,
+      index: i,
       buildType: (el.getAttribute("data-build") as BuildType) || "pop",
       twinKey: key,
       twinScope: scope,
+      twinGroup,
       parentTargets,
       isLongProse,
     };
-  });
+    if (twinGroup) twinGroup.push(entry);
+    registry.push(entry);
+  }
+
+  return registry;
 }
 
 function finalizeElement(el: HTMLElement) {
