@@ -42,6 +42,28 @@ const HOTSPOTS: Record<CursorShape, [number, number]> = {
   ibeam: [12, 12],
 };
 
+const MOBILE_BREAKPOINT = 768;
+const MOBILE_MEDIA_QUERY = "(max-width: 767px)";
+const TWO_PI = Math.PI * 2;
+const WHITESPACE_SPLIT_RE = /(\s+)/;
+const WHITESPACE_ONLY_RE = /^\s+$/;
+const WORD_SPLIT_RE = /\s+/;
+
+const ROOT_APPEARANCE_PROPS = [
+  "color", "font-family", "font-size", "font-weight", "line-height", "letter-spacing",
+  "text-transform", "text-align", "white-space", "background-color", "background-image",
+  "border-top", "border-right", "border-bottom", "border-left", "border-radius",
+  "padding-top", "padding-right", "padding-bottom", "padding-left",
+  "display", "grid-template-columns", "flex-direction", "flex-wrap", "align-items",
+  "justify-content", "gap",
+] as const;
+
+const CHILD_APPEARANCE_PROPS = [
+  "color", "font-family", "font-size", "font-weight", "line-height",
+  "background-color", "border", "border-radius", "padding",
+] as const;
+
+
 interface CachedTarget {
   el: HTMLElement;
   buildType: BuildType;
