@@ -1454,9 +1454,9 @@ export default function CursorOrchestrator({ children }: { children: React.React
             if (mouse.has) {
               const rx = c.x - mouse.x;
               const ry = c.y - mouse.y;
-              const rd = Math.hypot(rx, ry) || 0.01;
-              const R0 = 46 * scale;
-              if (rd < R0) {
+              const rdSq = rx * rx + ry * ry;
+              if (rdSq < R0Sq) {
+                const rd = Math.sqrt(rdSq) || 0.01;
                 const nx = rx / rd;
                 const ny = ry / rd;
                 c.x = mouse.x + nx * R0;
@@ -1473,6 +1473,13 @@ export default function CursorOrchestrator({ children }: { children: React.React
 
             c.vx = cvx;
             c.vy = cvy;
+
+            if (cvx * cvx + cvy * cvy >= 576) {
+              const targetRot = Math.atan2(cvy, cvx) * RAD_TO_DEG + 128;
+              c.rotation = lerpAngle(c.rotation ?? 0, targetRot, rotLerp);
+            }
+          }
+        }
 
             if (Math.hypot(cvx, cvy) >= 24) {
               const targetRot = Math.atan2(cvy, cvx) * RAD_TO_DEG + 128;
@@ -1513,7 +1520,7 @@ export default function CursorOrchestrator({ children }: { children: React.React
       }
     };
 
-    const onPointerMove = (e: PointerEvent) => {
+        const onPointerMove = (e: PointerEvent) => {
       const m = mouseRef.current;
       const now = performance.now();
       const x = e.clientX;
@@ -1533,47 +1540,54 @@ export default function CursorOrchestrator({ children }: { children: React.React
       const dtSec = elapsedMs * 0.001;
       const px = m.x;
       const py = m.y;
-      const vxMs = (x - px) / elapsedMs;
-      const vyMs = (y - py) / elapsedMs;
-      const speedPxMs = Math.hypot(vxMs, vyMs);
+      const sx = x - px;
+      const sy = y - py;
+      const segLenSq = sx * sx + sy * sy;
+      const vxMs = sx / elapsedMs;
+      const vyMs = sy / elapsedMs;
+      const speedPxMs = Math.sqrt(segLenSq) / elapsedMs;
       const k = Math.min(1, dtSec * 18);
-      m.tvx += ((x - px) / dtSec - m.tvx) * k;
-      m.tvy += ((y - py) / dtSec - m.tvy) * k;
+      m.tvx += (sx / dtSec - m.tvx) * k;
+      m.tvy += (sy / dtSec - m.tvy) * k;
       m.prevX = px;
       m.prevY = py;
       m.x = x;
       m.y = y;
       m.t = now;
-      if (Math.hypot(x - px, y - py) > 2) m.lastMoveAt = now;
+      if (segLenSq > 4) m.lastMoveAt = now;
 
       const f = flockRef.current;
       if (now < f.cooldownUntil || speedPxMs < 0.34) return;
 
-      const freeCursors = cursorsRef.current.filter((c) => !c.isBuilding);
-      if (freeCursors.length < Math.max(4, Math.ceil(cursorsRef.current.length / 2))) return;
-
+      const allCursors = cursorsRef.current;
       let cx = 0;
       let cy = 0;
-      for (const c of freeCursors) {
-        cx += c.x;
-        cy += c.y;
+      let freeCount = 0;
+      for (let i = 0; i < allCursors.length; i++) {
+        const c = allCursors[i];
+        if (!c.isBuilding) {
+          cx += c.x;
+          cy += c.y;
+          freeCount++;
+        }
       }
-      cx /= freeCursors.length;
-      cy /= freeCursors.length;
+      if (freeCount < Math.max(4, Math.ceil(allCursors.length / 2))) return;
+      cx /= freeCount;
+      cy /= freeCount;
 
-      const shatterR = window.innerWidth < 768 ? 55 : 88;
-      const sx = x - px;
-      const sy = y - py;
-      const segLenSq = sx * sx + sy * sy || 1;
-      const t = clamp(((cx - px) * sx + (cy - py) * sy) / segLenSq, 0, 1);
+      const shatterR = (lastIsMobileRef.current ?? window.innerWidth < MOBILE_BREAKPOINT) ? 55 : 88;
+      const t = clamp(((cx - px) * sx + (cy - py) * sy) / (segLenSq || 1), 0, 1);
       const nearX = px + sx * t;
       const nearY = py + sy * t;
-      const dist = Math.hypot(cx - nearX, cy - nearY);
-      const startedOutside = Math.hypot(px - cx, py - cy) > shatterR * 0.65;
-      if (dist < shatterR * 0.72 && (startedOutside || speedPxMs > 0.85)) {
+      const distSq = (cx - nearX) * (cx - nearX) + (cy - nearY) * (cy - nearY);
+      const hitThreshold = shatterR * 0.72;
+      const startDistSq = (px - cx) * (px - cx) + (py - cy) * (py - cy);
+      const outsideThreshold = shatterR * 0.65;
+      if (distSq < hitThreshold * hitThreshold && (startDistSq > outsideThreshold * outsideThreshold || speedPxMs > 0.85)) {
         shatter(nearX, nearY, vxMs, vyMs);
       }
     };
+
 
     const onPointerDown = (e: PointerEvent) => {
       const m = mouseRef.current;
