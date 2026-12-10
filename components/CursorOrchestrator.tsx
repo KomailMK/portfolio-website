@@ -207,13 +207,13 @@ function splitIntoWordTokens(element: HTMLElement, staggerMs = 46): HTMLElement[
 
   for (const textNode of textNodes) {
     const rawText = textNode.nodeValue || "";
-    const tokens = rawText.split(/(\s+)/);
+    const tokens = rawText.split(WHITESPACE_SPLIT_RE);
     const fragment = document.createDocumentFragment();
     const isPunctuation = Boolean(textNode.parentElement?.closest(".accent-period, .name-period"));
 
     for (const token of tokens) {
       if (!token) continue;
-      if (/^\s+$/.test(token)) {
+      if (WHITESPACE_ONLY_RE.test(token)) {
         fragment.appendChild(document.createTextNode(token));
       } else {
         const span = document.createElement("span");
@@ -232,19 +232,16 @@ function splitIntoWordTokens(element: HTMLElement, staggerMs = 46): HTMLElement[
   return createdWords;
 }
 
-function copyComputedAppearance(srcEl: Element, dstEl: HTMLElement, root: boolean) {
-  const cs = getComputedStyle(srcEl);
-  const props = root
-    ? [
-        "color", "font-family", "font-size", "font-weight", "line-height", "letter-spacing",
-        "text-transform", "text-align", "white-space", "background-color", "background-image",
-        "border-top", "border-right", "border-bottom", "border-left", "border-radius",
-        "padding-top", "padding-right", "padding-bottom", "padding-left",
-        "display", "grid-template-columns", "flex-direction", "flex-wrap", "align-items",
-        "justify-content", "gap",
-      ]
-    : ["color", "font-family", "font-size", "font-weight", "line-height", "background-color", "border", "border-radius", "padding"];
-  for (const p of props) {
+function copyComputedAppearance(
+  srcEl: Element,
+  dstEl: HTMLElement,
+  root: boolean,
+  precomputedCs?: CSSStyleDeclaration
+) {
+  const cs = precomputedCs ?? getComputedStyle(srcEl);
+  const props = root ? ROOT_APPEARANCE_PROPS : CHILD_APPEARANCE_PROPS;
+  for (let i = 0; i < props.length; i++) {
+    const p = props[i];
     const val = cs.getPropertyValue(p);
     if (val) dstEl.style.setProperty(p, val);
   }
@@ -252,13 +249,14 @@ function copyComputedAppearance(srcEl: Element, dstEl: HTMLElement, root: boolea
 
 function makeGhost(source: HTMLElement, layer: HTMLElement): HTMLElement {
   const rect = source.getBoundingClientRect();
+  const cs = getComputedStyle(source);
   const clone = source.cloneNode(true) as HTMLElement;
   clone.removeAttribute("id");
   clone.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
   clone.classList.remove("animate-pop-in", "animate-wipe-in");
 
-  // Preserve visual appearance cleanly across root & shallow child containers
-  copyComputedAppearance(source, clone, true);
+  // Reuse computed style on root and copy shallow child appearance
+  copyComputedAppearance(source, clone, true, cs);
   const srcChildren = source.children;
   const dstChildren = clone.children;
   const limit = Math.min(srcChildren.length, 16);
@@ -266,7 +264,9 @@ function makeGhost(source: HTMLElement, layer: HTMLElement): HTMLElement {
     copyComputedAppearance(srcChildren[i], dstChildren[i] as HTMLElement, false);
   }
 
-  [clone, ...Array.from(clone.querySelectorAll<HTMLElement>("[data-build]"))].forEach((n) => {
+  clone.dataset.built = "true";
+  clone.style.visibility = "visible";
+  clone.querySelectorAll<HTMLElement>("[data-build]").forEach((n) => {
     n.dataset.built = "true";
     n.style.visibility = "visible";
   });
@@ -278,7 +278,6 @@ function makeGhost(source: HTMLElement, layer: HTMLElement): HTMLElement {
     w.style.filter = "none";
   });
 
-  const cs = getComputedStyle(source);
   const hasVisibleBg = cs.backgroundColor !== "rgba(0, 0, 0, 0)" && cs.backgroundColor !== "transparent";
 
   Object.assign(clone.style, {
@@ -307,6 +306,8 @@ function makeGhost(source: HTMLElement, layer: HTMLElement): HTMLElement {
   layer.appendChild(clone);
   return clone;
 }
+
+
 
 function measureGap(a: BoxRect, b: BoxRect): MeasureLine | null {
   const aRight = a.x + a.w;
