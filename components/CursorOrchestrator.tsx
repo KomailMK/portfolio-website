@@ -486,10 +486,8 @@ export default function CursorOrchestrator({ children }: { children: React.React
   const [isTouring, setIsTouring] = useState(false);
   const [activeBuildingCount, setActiveBuildingCount] = useState(0);
   const [isMobileSize, setIsMobileSize] = useState(false);
-
   // Only recreated when cursor pool size changes (init or desktop<->mobile breakpoint cross)
   const [poolCursors, setPoolCursors] = useState<AgentCursor[]>([]);
-
   const cursorsRef = useRef<AgentCursor[]>([]);
   const cursorByIdRef = useRef>(new Map());
   const cursorDomRef = useRef<Map<string, CursorDomEntry>>(new Map());
@@ -497,14 +495,12 @@ export default function CursorOrchestrator({ children }: { children: React.React
   const overlayBadgesRef = useRef<HTMLDivElement | null>(null);
   const ghostLayerRef = useRef<HTMLDivElement | null>(null);
   const prevOverlayRef = useRef({ svg: "", badges: "" });
-
   const targetsRef = useRef<CachedTarget[]>([]);
   const remainingRef = useRef<CachedTarget[]>([]);
   const activeTasksRef = useRef<ActiveBuildingTask[]>([]);
   const rAFRef = useRef<number | null>(null);
   const lastIsMobileRef = useRef<boolean | null>(null);
   const lastCountRef = useRef(-1);
-
   const isPausedRef = useRef(false);
   const agentsEnabledRef = useRef(false);
   const isTouringRef = useRef(false);
