@@ -955,24 +955,24 @@ export default function CursorOrchestrator({ children }: { children: React.React
           busyEls.add(targetEl);
         }
 
-
         // =========================================================================
         // C. UPDATE ACTIVE TASKS + BUILD IMPERATIVE SWARM REBUILD OVERLAY SVG
         // =========================================================================
-        let ovSvg = "";
-        let ovBadges = "";
-        const finishedIndices: number[] = [];
+        const overlayAcc: OverlayAccumulator = { svg: "", badges: "" };
+        const tasks = activeTasksRef.current;
+        const cursorMap = cursorByIdRef.current;
+        let writeIdx = 0;
 
-        activeTasksRef.current.forEach((task, idx) => {
-          const c = cursorsRef.current.find((cur) => cur.id === task.agentId);
+        for (let idx = 0; idx < tasks.length; idx++) {
+          const task = tasks[idx];
+          const c = cursorMap.get(task.agentId);
           if (!c || !task.element.isConnected) {
             task.ghost?.remove();
             if (task.element.isConnected && task.phase !== "glide" && task.phase !== "grab") {
               finalizeElement(task.element);
             }
-            finishedIndices.push(idx);
             if (c) releaseCursor(c);
-            return;
+            continue;
           }
 
           const currentRect = task.element.getBoundingClientRect();
@@ -991,9 +991,8 @@ export default function CursorOrchestrator({ children }: { children: React.React
             task.ghost = undefined;
             finalizeElement(task.element);
             task.phase = "done";
-            finishedIndices.push(idx);
             releaseCursor(c);
-            return;
+            continue;
           }
           if (currentRect.top > vh + 130) {
             task.ghost?.remove();
@@ -1002,52 +1001,11 @@ export default function CursorOrchestrator({ children }: { children: React.React
               finalizeElement(task.element);
             }
             task.phase = "done";
-            finishedIndices.push(idx);
             releaseCursor(c);
-            return;
+            continue;
           }
 
           c.press = Math.max(0, (c.press || 0) - dt * 5.5);
-
-          const drawSelectionBox = (bx: number, by: number, bw: number, bh: number, color: string, handles: boolean, badge?: string) => {
-            const rx = f1(bx);
-            const ry = f1(by);
-            const rw = f1(bw);
-            const rh = f1(bh);
-            ovSvg += `<rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" fill="${color === BLUE ? "rgba(13,153,255,0.06)" : "none"}" stroke="${color}" stroke-width="1.25" stroke-dasharray="4 2.5"/>`;
-            if (handles && bw > 6 && bh > 6) {
-              for (const [hx, hy] of [
-                [rx, ry],
-                [rx + rw, ry],
-                [rx, ry + rh],
-                [rx + rw, ry + rh],
-              ]) {
-                ovSvg += `<rect x="${f1(hx - 3)}" y="${f1(hy - 3)}" width="6" height="6" fill="#ffffff" stroke="${color}" stroke-width="1.25"/>`;
-              }
-            }
-            if (badge && bw > 14) {
-              ovBadges += `<div class="agent-overlay-badge" style="left:${f1(rx + rw / 2)}px;top:${f1(ry - 21)}px;background:${color}">${badge}</div>`;
-            }
-          };
-
-          const drawMeasure = (a: BoxRect, b: BoxRect) => {
-            const m = measureGap(a, b);
-            if (!m) return;
-            const x1 = f1(m.x1);
-            const y1 = f1(m.y1);
-            const x2 = f1(m.x2);
-            const y2 = f1(m.y2);
-            ovSvg += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${RED}" stroke-width="1.25"/>`;
-            if (m.horizontal) {
-              ovSvg += `<line x1="${x1}" y1="${f1(y1 - 4)}" x2="${x1}" y2="${f1(y1 + 4)}" stroke="${RED}" stroke-width="1.25"/>`;
-              ovSvg += `<line x1="${x2}" y1="${f1(y2 - 4)}" x2="${x2}" y2="${f1(y2 + 4)}" stroke="${RED}" stroke-width="1.25"/>`;
-              ovBadges += `<div class="agent-overlay-badge" style="left:${f1((m.x1 + m.x2) / 2)}px;top:${f1(m.y1 - 21)}px;background:${RED}">${Math.round(m.gap)}</div>`;
-            } else {
-              ovSvg += `<line x1="${f1(x1 - 4)}" y1="${y1}" x2="${f1(x1 + 4)}" y2="${y1}" stroke="${RED}" stroke-width="1.25"/>`;
-              ovSvg += `<line x1="${f1(x2 - 4)}" y1="${y2}" x2="${f1(x2 + 4)}" y2="${y2}" stroke="${RED}" stroke-width="1.25"/>`;
-              ovBadges += `<div class="agent-overlay-badge" style="left:${f1(m.x1 + 18)}px;top:${f1((m.y1 + m.y2) / 2 - 9)}px;background:${RED}">${Math.round(m.gap)}</div>`;
-            }
-          };
 
           if (task.phase === "glide") {
             c.shape = "cross";
@@ -1089,7 +1047,7 @@ export default function CursorOrchestrator({ children }: { children: React.React
             task.drawW = w * ratioX;
             task.drawH = h * ratioY;
 
-            drawSelectionBox(left, top, task.drawW, task.drawH, BLUE, true, `${Math.round(task.drawW)} × ${Math.round(task.drawH)}`);
+            appendSelectionBox(overlayAcc, left, top, task.drawW, task.drawH, BLUE, true, `${Math.round(task.drawW)} × ${Math.round(task.drawH)}`);
 
             if (doneDrag) {
               c.clicking = false;
@@ -1129,7 +1087,7 @@ export default function CursorOrchestrator({ children }: { children: React.React
               initMoveTo(task, c.x, c.y, left, top, 1.15, 0.7);
             } else {
               task.phaseTimer += dt;
-              drawSelectionBox(sr.left, sr.top, sr.width, sr.height, BLUE, true, `${Math.round(sr.width)} × ${Math.round(sr.height)}`);
+              appendSelectionBox(overlayAcc, sr.left, sr.top, sr.width, sr.height, BLUE, true, `${Math.round(sr.width)} × ${Math.round(sr.height)}`);
               if (task.phaseTimer >= 0.08) {
                 c.shape = "dup";
                 const layer = ghostLayerRef.current;
@@ -1169,9 +1127,9 @@ export default function CursorOrchestrator({ children }: { children: React.React
             }
 
             const ghostBox: BoxRect = { x: gx, y: gy, w: curW, h: curH };
-            drawSelectionBox(srcBox.x, srcBox.y, srcBox.w, srcBox.h, RED, false);
-            drawSelectionBox(ghostBox.x, ghostBox.y, ghostBox.w, ghostBox.h, RED, true);
-            drawMeasure(srcBox, ghostBox);
+            appendSelectionBox(overlayAcc, srcBox.x, srcBox.y, srcBox.w, srcBox.h, RED, false);
+            appendSelectionBox(overlayAcc, ghostBox.x, ghostBox.y, ghostBox.w, ghostBox.h, RED, true);
+            appendMeasure(overlayAcc, srcBox, ghostBox);
 
             if (doneCarry) {
               task.ghost?.remove();
@@ -1190,7 +1148,7 @@ export default function CursorOrchestrator({ children }: { children: React.React
             if (task.buildType === "type") {
               c.shape = "ibeam";
               c.actionState = "TYPESETTING";
-              const wordsCount = (el.textContent?.trim() || "").split(/\s+/).filter(Boolean).length;
+              const wordsCount = (el.textContent?.trim() || "").split(WORD_SPLIT_RE).filter(Boolean).length;
               const stagger = wordsCount < 8 ? 50 : wordsCount < 18 ? 38 : 28;
               const wordElements = splitIntoWordTokens(el, stagger);
               task.wordElements = wordElements;
@@ -1219,7 +1177,7 @@ export default function CursorOrchestrator({ children }: { children: React.React
             if (task.measureTimer > 0 && task.source?.isConnected) {
               task.measureTimer -= dt;
               const sr = task.source.getBoundingClientRect();
-              drawMeasure({ x: sr.left, y: sr.top, w: sr.width, h: sr.height }, { x: left, y: top, w, h });
+              appendMeasure(overlayAcc, { x: sr.left, y: sr.top, w: sr.width, h: sr.height }, { x: left, y: top, w, h });
             }
 
             if (task.buildType === "type" && task.wordElements && task.wordElements.length > 0) {
@@ -1238,10 +1196,10 @@ export default function CursorOrchestrator({ children }: { children: React.React
                 c.x += (tx - c.x) * lerp;
                 c.y += (ty - c.y) * lerp;
               }
-              drawSelectionBox(left, top, w, h, BLUE, false);
+              appendSelectionBox(overlayAcc, left, top, w, h, BLUE, false);
             } else {
               c.shape = "arrow";
-              drawSelectionBox(left, top, w, h, BLUE, true, `${Math.round(w)} × ${Math.round(h)}`);
+              appendSelectionBox(overlayAcc, left, top, w, h, BLUE, true, `${Math.round(w)} × ${Math.round(h)}`);
             }
 
             if (task.phaseTimer >= task.revealDuration) {
@@ -1255,36 +1213,36 @@ export default function CursorOrchestrator({ children }: { children: React.React
             if (task.measureTimer > 0 && task.source?.isConnected) {
               task.measureTimer -= dt;
               const sr = task.source.getBoundingClientRect();
-              drawMeasure({ x: sr.left, y: sr.top, w: sr.width, h: sr.height }, { x: left, y: top, w, h });
+              appendMeasure(overlayAcc, { x: sr.left, y: sr.top, w: sr.width, h: sr.height }, { x: left, y: top, w, h });
             }
             if (task.phaseTimer >= 0.14) task.phase = "done";
           }
 
           if (task.phase === "done") {
-            finishedIndices.push(idx);
             releaseCursor(c);
+            continue;
           }
-        });
 
-        for (let i = finishedIndices.length - 1; i >= 0; i--) {
-          activeTasksRef.current.splice(finishedIndices[i], 1);
+          tasks[writeIdx++] = task;
         }
+        tasks.length = writeIdx;
 
         // Write imperative SVG & badges ONLY when changed (idle flock touches ZERO DOM nodes here)
-        if (overlaySvgRef.current && ovSvg !== prevOverlayRef.current.svg) {
-          overlaySvgRef.current.innerHTML = ovSvg;
-          prevOverlayRef.current.svg = ovSvg;
+        if (overlaySvgRef.current && overlayAcc.svg !== prevOverlayRef.current.svg) {
+          overlaySvgRef.current.innerHTML = overlayAcc.svg;
+          prevOverlayRef.current.svg = overlayAcc.svg;
         }
-        if (overlayBadgesRef.current && ovBadges !== prevOverlayRef.current.badges) {
-          overlayBadgesRef.current.innerHTML = ovBadges;
-          prevOverlayRef.current.badges = ovBadges;
+        if (overlayBadgesRef.current && overlayAcc.badges !== prevOverlayRef.current.badges) {
+          overlayBadgesRef.current.innerHTML = overlayAcc.badges;
+          prevOverlayRef.current.badges = overlayAcc.badges;
         }
 
-        const nowCount = activeTasksRef.current.length;
+        const nowCount = tasks.length;
         if (nowCount !== lastCountRef.current) {
           lastCountRef.current = nowCount;
           setActiveBuildingCount(nowCount);
         }
+
 
         // =========================================================================
         // D. SWARM REBUILD BOIDS ORBIT & CROWD FOLLOW PHYSICS
@@ -1515,7 +1473,8 @@ export default function CursorOrchestrator({ children }: { children: React.React
           }
         }
 
-        syncCursorsToDom();
+        syncCursorsToDom(vw < MOBILE_BREAKPOINT);
+
       }
 
       rAFRef.current = requestAnimationFrame(loop);
@@ -1622,9 +1581,12 @@ export default function CursorOrchestrator({ children }: { children: React.React
 
     return () => {
       if (rAFRef.current) cancelAnimationFrame(rAFRef.current);
+      discardTasks(activeTasksRef.current);
+      activeTasksRef.current = [];
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerdown", onPointerDown);
     };
+
   }, [booted, agentsEnabled]);
 
   // 4. Keyboard & scroll interruptions
