@@ -523,7 +523,6 @@ export default function CursorOrchestrator({ children }: { children: React.React
     lastMoveAt: 0,
     has: false,
   });
-
   const flockRef = useRef({
     centerX: 0,
     centerY: 0,
@@ -533,11 +532,9 @@ export default function CursorOrchestrator({ children }: { children: React.React
     shatterUntil: 0,
     cooldownUntil: 0,
   });
-
   isPausedRef.current = isPaused;
   agentsEnabledRef.current = agentsEnabled;
   isTouringRef.current = isTouring;
-
   const registerCursorDom = useCallback((id: string, wrap: HTMLDivElement | null, rot: SVGSVGElement | null) => {
     if (wrap && rot) {
       cursorDomRef.current.set(id, { wrap, rot, shape: "arrow", clicking: false });
@@ -545,18 +542,15 @@ export default function CursorOrchestrator({ children }: { children: React.React
       cursorDomRef.current.delete(id);
     }
   }, []);
-
   useEffect(() => {
     document.documentElement.classList.toggle("build-paused", isPaused);
   }, [isPaused]);
-
   useEffect(() => {
     document.documentElement.classList.toggle("tour-active", isTouring);
     return () => {
       document.documentElement.classList.remove("tour-active");
     };
   }, [isTouring]);
-
   // 1. Initial config check
   useEffect(() => {
     try {
@@ -564,7 +558,6 @@ export default function CursorOrchestrator({ children }: { children: React.React
       const agentsParam = params.get("agents");
       const saved = localStorage.getItem("portfolio_agents");
       const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
       let enabled = false;
       if (agentsParam === "on") enabled = true;
       else if (agentsParam === "off") enabled = false;
