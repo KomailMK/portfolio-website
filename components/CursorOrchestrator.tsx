@@ -361,6 +361,64 @@ function measureGap(a: BoxRect, b: BoxRect): MeasureLine | null {
   return { x1: x, y1: top.y + top.h, x2: x, y2: bottom.y, gap, horizontal: false };
 }
 
+interface OverlayAccumulator {
+  svg: string;
+  badges: string;
+}
+
+function appendSelectionBox(
+  acc: OverlayAccumulator,
+  bx: number,
+  by: number,
+  bw: number,
+  bh: number,
+  color: string,
+  handles: boolean,
+  badge?: string
+) {
+  const rx = f1(bx);
+  const ry = f1(by);
+  const rw = f1(bw);
+  const rh = f1(bh);
+  acc.svg += `<rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" fill="${color === BLUE ? "rgba(13,153,255,0.06)" : "none"}" stroke="${color}" stroke-width="1.25" stroke-dasharray="4 2.5"/>`;
+  if (handles && bw > 6 && bh > 6) {
+    const x0 = f1(rx - 3);
+    const y0 = f1(ry - 3);
+    const x1 = f1(rx + rw - 3);
+    const y1 = f1(ry + rh - 3);
+    acc.svg +=
+      `<rect x="${x0}" y="${y0}" width="6" height="6" fill="#ffffff" stroke="${color}" stroke-width="1.25"/>` +
+      `<rect x="${x1}" y="${y0}" width="6" height="6" fill="#ffffff" stroke="${color}" stroke-width="1.25"/>` +
+      `<rect x="${x0}" y="${y1}" width="6" height="6" fill="#ffffff" stroke="${color}" stroke-width="1.25"/>` +
+      `<rect x="${x1}" y="${y1}" width="6" height="6" fill="#ffffff" stroke="${color}" stroke-width="1.25"/>`;
+  }
+  if (badge && bw > 14) {
+    acc.badges += `<div class="agent-overlay-badge" style="left:${f1(rx + rw / 2)}px;top:${f1(ry - 21)}px;background:${color}">${badge}</div>`;
+  }
+}
+
+function appendMeasure(acc: OverlayAccumulator, a: BoxRect, b: BoxRect) {
+  const m = measureGap(a, b);
+  if (!m) return;
+  const x1 = f1(m.x1);
+  const y1 = f1(m.y1);
+  const x2 = f1(m.x2);
+  const y2 = f1(m.y2);
+  acc.svg += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${RED}" stroke-width="1.25"/>`;
+  if (m.horizontal) {
+    acc.svg +=
+      `<line x1="${x1}" y1="${f1(y1 - 4)}" x2="${x1}" y2="${f1(y1 + 4)}" stroke="${RED}" stroke-width="1.25"/>` +
+      `<line x1="${x2}" y1="${f1(y2 - 4)}" x2="${x2}" y2="${f1(y2 + 4)}" stroke="${RED}" stroke-width="1.25"/>`;
+    acc.badges += `<div class="agent-overlay-badge" style="left:${f1((m.x1 + m.x2) / 2)}px;top:${f1(m.y1 - 21)}px;background:${RED}">${Math.round(m.gap)}</div>`;
+  } else {
+    acc.svg +=
+      `<line x1="${f1(x1 - 4)}" y1="${y1}" x2="${f1(x1 + 4)}" y2="${y1}" stroke="${RED}" stroke-width="1.25"/>` +
+      `<line x1="${f1(x2 - 4)}" y1="${y2}" x2="${f1(x2 + 4)}" y2="${y2}" stroke="${RED}" stroke-width="1.25"/>`;
+    acc.badges += `<div class="agent-overlay-badge" style="left:${f1(m.x1 + 18)}px;top:${f1((m.y1 + m.y2) / 2 - 9)}px;background:${RED}">${Math.round(m.gap)}</div>`;
+  }
+}
+
+
 function sizeSimilar(a: DOMRect, b: DOMRect) {
   const w = a.width / Math.max(1, b.width);
   const h = a.height / Math.max(1, b.height);
@@ -433,6 +491,7 @@ export default function CursorOrchestrator({ children }: { children: React.React
   const [poolCursors, setPoolCursors] = useState<AgentCursor[]>([]);
 
   const cursorsRef = useRef<AgentCursor[]>([]);
+  const cursorByIdRef = useRef>(new Map());
   const cursorDomRef = useRef<Map<string, CursorDomEntry>>(new Map());
   const overlaySvgRef = useRef<SVGSVGElement | null>(null);
   const overlayBadgesRef = useRef<HTMLDivElement | null>(null);
@@ -577,7 +636,9 @@ export default function CursorOrchestrator({ children }: { children: React.React
     discardTasks(activeTasksRef.current);
     activeTasksRef.current = [];
     cursorsRef.current = newCursors;
+    cursorByIdRef.current = new Map(newCursors.map((c) => [c.id, c]));
     setPoolCursors([...newCursors]);
+
   }, []);
 
   useEffect(() => {
@@ -677,8 +738,7 @@ export default function CursorOrchestrator({ children }: { children: React.React
 
     let lastTime = performance.now();
 
-    const syncCursorsToDom = () => {
-      const mobile = window.innerWidth < 768;
+        const syncCursorsToDom = (mobile: boolean) => {
       const svgSize = mobile ? 26 : 32;
       const svgScale = svgSize / 28;
       const domMap = cursorDomRef.current;
@@ -706,6 +766,7 @@ export default function CursorOrchestrator({ children }: { children: React.React
         }
       }
     };
+
 
     const loop = (currentTime: number) => {
       const dt = Math.min((currentTime - lastTime) / 1000, 0.05);
