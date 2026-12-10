@@ -587,7 +587,7 @@ export default function CursorOrchestrator({ children }: { children: React.React
 
   // 2. Setup cursor pool (16 on desktop, 8 on mobile) - no per-frame React re-renders
   const setupCursors = useCallback((force = false) => {
-    const isMobile = typeof window !== "undefined" && window.innerWidth < 768;
+    const isMobile = typeof window !== "undefined" && window.innerWidth < MOBILE_BREAKPOINT;
     if (!force && lastIsMobileRef.current !== null && lastIsMobileRef.current === isMobile) return;
     lastIsMobileRef.current = isMobile;
     setIsMobileSize(isMobile);
@@ -643,10 +643,12 @@ export default function CursorOrchestrator({ children }: { children: React.React
 
   useEffect(() => {
     setupCursors(true);
-    const handleResize = () => setupCursors(false);
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    const mq = window.matchMedia(MOBILE_MEDIA_QUERY);
+    const handleBreakpoint = () => setupCursors(false);
+    mq.addEventListener("change", handleBreakpoint);
+    return () => mq.removeEventListener("change", handleBreakpoint);
   }, [setupCursors]);
+
 
   const handleBootComplete = useCallback(() => setBooted(true), []);
   const stopTour = useCallback(() => {
@@ -666,9 +668,15 @@ export default function CursorOrchestrator({ children }: { children: React.React
   }, []);
 
   const toggleAgents = useCallback(() => {
+    const togglePause = useCallback(() => setIsPaused((prev) => !prev), []);
+
     setAgentsEnabled((prev) => {
       const next = !prev;
-      localStorage.setItem("portfolio_agents", String(next));
+      try {
+        localStorage.setItem("portfolio_agents", String(next));
+      } catch {
+        // ignore storage restrictions
+      }
       agentsEnabledRef.current = next;
 
       if (!next) {
@@ -1629,6 +1637,7 @@ export default function CursorOrchestrator({ children }: { children: React.React
       if (key === "p") {
         e.preventDefault();
         setIsPaused((prev) => !prev);
+        togglePause();
       } else if (key === "a") {
         e.preventDefault();
         toggleAgents();
@@ -1683,13 +1692,14 @@ export default function CursorOrchestrator({ children }: { children: React.React
 
       <DockControls
         isPaused={isPaused}
-        onTogglePause={() => setIsPaused((prev) => !prev)}
+        onTogglePause={togglePause}
         agentsEnabled={agentsEnabled}
         onToggleAgents={toggleAgents}
         isTouring={isTouring}
         onToggleTour={startTour}
         activeBuildingCount={activeBuildingCount}
       />
+
     </>
   );
 }
