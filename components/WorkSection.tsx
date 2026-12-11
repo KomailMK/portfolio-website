@@ -146,6 +146,21 @@ const WORK_METRICS = [
   { value: "03", label: "professional roles" },
 ] as const;
 
+const EXTERNAL_LINK_ATTRS = {
+  target: "_blank",
+  rel: "noopener noreferrer",
+} as const;
+
+const LINK_PREFIX_SLASH = (
+  <span className="text-[#ff3b2f] select-none font-bold group-hover:translate-x-0.5 transition-transform">
+    //
+  </span>
+);
+
+const LINK_ARROW_ICON = (
+  <ArrowUpRight className="w-3 h-3 text-[#ff3b2f] opacity-80 group-hover:opacity-100 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+);
+
 const TECH_TEXT_PROPS = {
   text: "Work that ships.",
   textTransform: "uppercase",
@@ -210,67 +225,66 @@ const WorkSection = memo(function WorkSection() {
         </div>
       </div>
       <div className="project-list">
-        {PROJECTS.map((project) => (
-          <article className="project-card" key={project.index}>
-            <div className="project-topline">
-              <span className="project-index" data-build="type">
-                {project.index} / {TOTAL_PROJECTS_LABEL}
-              </span>
-              <span className="project-date" data-build="type">{project.date}</span>
-            </div>
-            <div className="project-content">
-              <div className="project-title-wrap">
-                <p className="project-category" data-build="type">{project.category}</p>
-                <h3 data-build="type">
-                  {project.titleLink ? (
-                    <a
-                      href={project.titleLink}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="hover:text-[#ff3b2f] transition-colors"
-                    >
-                      {project.title}
-                    </a>
-                  ) : (
-                    project.title
-                  )}
-                </h3>
-                {project.link && (
-                  <div className="mt-4" data-build="pop">
-                    <a
-                      href={project.link.url}
-                      target={project.link.url.startsWith("http") ? "_blank" : undefined}
-                      rel={project.link.url.startsWith("http") ? "noopener noreferrer" : undefined}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-mono text-zinc-300 hover:text-white bg-zinc-900/60 hover:bg-zinc-800/80 border border-zinc-800 hover:border-[#ff3b2f]/60 rounded-[2px] transition-all duration-200 group shadow-sm"
-                    >
-                      <span className="text-[#ff3b2f] select-none font-bold group-hover:translate-x-0.5 transition-transform">
-                        //
-                      </span>
-                      <span>{project.link.label}</span>
-                      <ArrowUpRight className="w-3 h-3 text-[#ff3b2f] opacity-80 group-hover:opacity-100 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-                    </a>
-                  </div>
-                )}
+        {PROJECTS.map((project) => {
+          const isExternalLink = project.link ? project.link.url.startsWith("http") : false;
+          return (
+            <article className="project-card" key={project.index}>
+              <div className="project-topline">
+                <span className="project-index" data-build="type">
+                  {project.index} / {TOTAL_PROJECTS_LABEL}
+                </span>
+                <span className="project-date" data-build="type">{project.date}</span>
               </div>
-              <div className="project-detail">
-                <ul>
-                  {project.description.map((item) => (
-                    <li key={item} data-build="type">{item}</li>
-                  ))}
-                </ul>
-                <div className="project-bottom">
-                  <div className="chip-list" data-build="pop" aria-label={`${project.title} technologies`}>
-                    {project.stack.map((item) => (
-                      <span className="tech-chip" key={item}>
-                        {item}
-                      </span>
+              <div className="project-content">
+                <div className="project-title-wrap">
+                  <p className="project-category" data-build="type">{project.category}</p>
+                  <h3 data-build="type">
+                    {project.titleLink ? (
+                      <a
+                        href={project.titleLink}
+                        {...EXTERNAL_LINK_ATTRS}
+                        className="hover:text-[#ff3b2f] transition-colors"
+                      >
+                        {project.title}
+                      </a>
+                    ) : (
+                      project.title
+                    )}
+                  </h3>
+                  {project.link && (
+                    <div className="mt-4" data-build="pop">
+                      <a
+                        href={project.link.url}
+                        {...(isExternalLink ? EXTERNAL_LINK_ATTRS : undefined)}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-mono text-zinc-300 hover:text-white bg-zinc-900/60 hover:bg-zinc-800/80 border border-zinc-800 hover:border-[#ff3b2f]/60 rounded-[2px] transition-all duration-200 group shadow-sm"
+                      >
+                        {LINK_PREFIX_SLASH}
+                        <span>{project.link.label}</span>
+                        {LINK_ARROW_ICON}
+                      </a>
+                    </div>
+                  )}
+                </div>
+                <div className="project-detail">
+                  <ul>
+                    {project.description.map((item) => (
+                      <li key={item} data-build="type">{item}</li>
                     ))}
+                  </ul>
+                  <div className="project-bottom">
+                    <div className="chip-list" data-build="pop" aria-label={`${project.title} technologies`}>
+                      {project.stack.map((item) => (
+                        <span className="tech-chip" key={item}>
+                          {item}
+                        </span>
+                      ))}
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-          </article>
-        ))}
+            </article>
+          );
+        })}
       </div>
       <p className="section-footnote" data-build="type">
         Project descriptions and research milestones are drawn from verified academic and clinical work.
