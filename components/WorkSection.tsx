@@ -262,6 +262,16 @@ const ProjectCard = memo(function ProjectCard({ project }: { project: Project })
   );
 });
 
+const WORK_LABEL = <SectionLabel>SELECTED WORK</SectionLabel>;
+const WORK_SR_HEADING = <span className="sr-only">{TECH_TEXT_PROPS.text}</span>;
+
+const WORK_LEDE = (
+  <p className="section-lede" data-build="type">
+    Research and products built across healthcare, applied AI, and full-stack
+    engineering.
+  </p>
+);
+
 const WORK_METRICS_PANEL = (
   <div className="work-metrics" aria-label="Resume highlights">
     {WORK_METRICS.map((metric) => (
@@ -281,27 +291,28 @@ const PROJECT_LIST = (
   </div>
 );
 
+const WORK_FOOTNOTE = (
+  <p className="section-footnote" data-build="type">
+    Project descriptions and research milestones are drawn from verified academic and clinical work.
+  </p>
+);
+
 const WorkSection = memo(function WorkSection() {
   return (
     <section className="section work-section" id="work" aria-labelledby="work-heading">
       <div className="section-heading-row">
         <div className="section-heading-main">
-          <SectionLabel>SELECTED WORK</SectionLabel>
+          {WORK_LABEL}
           <h2 className="section-heading section-heading-tech" id="work-heading" data-build="type">
-            <span className="sr-only">{TECH_TEXT_PROPS.text}</span>
+            {WORK_SR_HEADING}
             <TechText {...TECH_TEXT_PROPS} />
           </h2>
-          <p className="section-lede" data-build="type">
-            Research and products built across healthcare, applied AI, and full-stack
-            engineering.
-          </p>
+          {WORK_LEDE}
         </div>
         {WORK_METRICS_PANEL}
       </div>
       {PROJECT_LIST}
-      <p className="section-footnote" data-build="type">
-        Project descriptions and research milestones are drawn from verified academic and clinical work.
-      </p>
+      {WORK_FOOTNOTE}
     </section>
   );
 });
