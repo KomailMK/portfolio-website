@@ -93,6 +93,32 @@ const RECORD_MARK = (
 );
 const TIMELINE_NODE = <span className="timeline-node" data-build="pop" aria-hidden="true" />;
 
+const TIMELINE_LIST = (
+  <div className="timeline">
+    {TIMELINE_ENTRIES.map((entry) => (
+      <article className="timeline-entry" key={entry.title}>
+        <div className="timeline-date" data-build="type">{entry.period}</div>
+        {TIMELINE_NODE}
+        <div className="timeline-content">
+          <span className="timeline-type" data-build="type">{entry.type}</span>
+          <h3 data-build="type">{entry.title}</h3>
+          <p className="timeline-organization" data-build="type">{entry.organization}</p>
+          {entry.points && (
+            <ul className="timeline-points">
+              {entry.points.map((detail) => (
+                <li key={detail} data-build="type">{detail}</li>
+              ))}
+            </ul>
+          )}
+          {entry.copy && (
+            <p className="timeline-copy" data-build="type">{entry.copy}</p>
+          )}
+        </div>
+      </article>
+    ))}
+  </div>
+);
+
 export default function RecordSection() {
   return (
     <section className="section record-section" id="record" aria-labelledby="record-heading">
@@ -107,29 +133,7 @@ export default function RecordSection() {
         </div>
         {RECORD_MARK}
       </div>
-      <div className="timeline">
-        {TIMELINE_ENTRIES.map((entry) => (
-          <article className="timeline-entry" key={entry.title}>
-            <div className="timeline-date" data-build="type">{entry.period}</div>
-            {TIMELINE_NODE}
-            <div className="timeline-content">
-              <span className="timeline-type" data-build="type">{entry.type}</span>
-              <h3 data-build="type">{entry.title}</h3>
-              <p className="timeline-organization" data-build="type">{entry.organization}</p>
-              {entry.points && (
-                <ul className="timeline-points">
-                  {entry.points.map((detail) => (
-                    <li key={detail} data-build="type">{detail}</li>
-                  ))}
-                </ul>
-              )}
-              {entry.copy && (
-                <p className="timeline-copy" data-build="type">{entry.copy}</p>
-              )}
-            </div>
-          </article>
-        ))}
-      </div>
+      {TIMELINE_LIST}
     </section>
   );
 }
