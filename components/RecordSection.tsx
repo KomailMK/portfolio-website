@@ -1,4 +1,5 @@
 "use client";
+import { memo } from "react";
 import { Sparkles } from "lucide-react";
 import TechText from "./TechText";
 
@@ -119,7 +120,7 @@ const TIMELINE_LIST = (
   </div>
 );
 
-export default function RecordSection() {
+const RecordSection = memo(function RecordSection() {
   return (
     <section className="section record-section" id="record" aria-labelledby="record-heading">
       <div className="section-heading-row">
@@ -136,4 +137,6 @@ export default function RecordSection() {
       {TIMELINE_LIST}
     </section>
   );
-}
+});
+
+export default RecordSection;
