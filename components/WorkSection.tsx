@@ -1,27 +1,20 @@
 "use client";
-import React, { memo, type ReactNode } from "react";
+import { memo } from "react";
 import { ArrowUpRight } from "lucide-react";
 import TechText from "./TechText";
 
-interface ProjectLink {
-  readonly label: string;
-  readonly url: string;
-}
-
 interface Project {
-  readonly index: string;
   readonly title: string;
   readonly category: string;
   readonly date: string;
   readonly description: readonly string[];
   readonly stack: readonly string[];
-  readonly link?: ProjectLink;
+  readonly link?: { readonly label: string; readonly url: string };
   readonly titleLink?: string;
 }
 
 const PROJECTS: readonly Project[] = [
   {
-    index: "01",
     title: "Federated Vision-Language Models for 3D Brain Tumor Segmentation",
     category: "Research · Medical imaging",
     date: "2026",
@@ -31,13 +24,9 @@ const PROJECTS: readonly Project[] = [
       "Co-authored a manuscript evaluating model accuracy and robustness; it is under academic peer review.",
     ],
     stack: ["Deep Learning", "Federated Learning", "Vision-Language Models"],
-    link: {
-      label: "Research Manuscript [Under Review]",
-      url: "#contact",
-    },
+    link: { label: "Research Manuscript [Under Review]", url: "#contact" },
   },
   {
-    index: "02",
     title: "Real-Time Crime & Incident Detection Using AI",
     category: "Research · Computer vision",
     date: "Jan 2026 — Jun 2026",
@@ -47,13 +36,9 @@ const PROJECTS: readonly Project[] = [
       "Received a provincial Undergraduate Research Support grant from DOST Peshawar; the research paper is under review.",
     ],
     stack: ["YOLOv8", "Computer Vision", "CCTV"],
-    link: {
-      label: "DOST Grant Report",
-      url: "#contact",
-    },
+    link: { label: "DOST Grant Report", url: "#contact" },
   },
   {
-    index: "03",
     title: "Student GPA Prediction System",
     titleLink: "https://predictmygpa.pythonanywhere.com/",
     category: "Academic ML · Predictive modeling",
@@ -64,13 +49,9 @@ const PROJECTS: readonly Project[] = [
       "Built a Flask backend with MySQL persistence, SHA-256 credential hashing, and 6-digit SMTP email verification.",
     ],
     stack: ["Python", "Flask", "scikit-learn", "MySQL", "Random Forest"],
-    link: {
-      label: "Prediction Pipeline Spec",
-      url: "https://github.com/KomailMK/Student_GPA_Predictions",
-    },
+    link: { label: "Prediction Pipeline Spec", url: "https://github.com/KomailMK/Student_GPA_Predictions" },
   },
   {
-    index: "04",
     title: "Linkora: Branded QR Code Studio",
     titleLink: "https://linkora-qr-studio.vercel.app/",
     category: "Web application · Serverless full stack",
@@ -81,13 +62,9 @@ const PROJECTS: readonly Project[] = [
       "Architected Row Level Security (RLS) policies, cloud design history, and client-side canvas PNG rendering.",
     ],
     stack: ["JavaScript", "Supabase", "Passkeys (WebAuthn)", "PostgreSQL", "Vercel"],
-    link: {
-      label: "Studio Architecture & Spec",
-      url: "https://github.com/KomailMK/QR-Code-Generator-linkora",
-    },
+    link: { label: "Studio Architecture & Spec", url: "https://github.com/KomailMK/QR-Code-Generator-linkora" },
   },
   {
-    index: "05",
     title: "AI-Based Anemia Detection Application",
     titleLink: "https://newany.pythonanywhere.com/",
     category: "Healthcare · Applied AI",
@@ -98,13 +75,9 @@ const PROJECTS: readonly Project[] = [
       "Focused on low-latency diagnostic inference for end users.",
     ],
     stack: ["Flask", "ONNX", "Python"],
-    link: {
-      label: "Diagnostic Pipeline Spec",
-      url: "https://github.com/KomailMK/anemia-detection-using-machine-learning",
-    },
+    link: { label: "Diagnostic Pipeline Spec", url: "https://github.com/KomailMK/anemia-detection-using-machine-learning" },
   },
   {
-    index: "06",
     title: "Multilingual RAG Application",
     titleLink: "https://hajj-chatbot-murex.vercel.app/",
     category: "Independent project · Applied AI",
@@ -115,13 +88,9 @@ const PROJECTS: readonly Project[] = [
       "Built the system to deliver accurate, context-aware AI interactions.",
     ],
     stack: ["LLMs", "LangChain", "FastAPI"],
-    link: {
-      label: "RAG Architecture",
-      url: "https://github.com/KomailMK/Multilingual-Hajj-Umrah-RAG-Chatbot",
-    },
+    link: { label: "RAG Architecture", url: "https://github.com/KomailMK/Multilingual-Hajj-Umrah-RAG-Chatbot" },
   },
   {
-    index: "07",
     title: "Property Hub Pakistan",
     titleLink: "https://zameensalekpk.vercel.app/",
     category: "Independent project · Full stack",
@@ -132,169 +101,117 @@ const PROJECTS: readonly Project[] = [
       "Implemented OTP authentication.",
     ],
     stack: ["MySQL", "OTP Authentication", "Full Stack"],
-    link: {
-      label: "Platform Case Study",
-      url: "https://zameensalekpk.vercel.app/",
-    },
+    link: { label: "Platform Case Study", url: "https://zameensalekpk.vercel.app/" },
   },
 ];
-
-const TOTAL_PROJECTS_LABEL = String(PROJECTS.length).padStart(2, "0");
 
 const WORK_METRICS = [
   { value: "04", label: "research entries" },
   { value: "03", label: "professional roles" },
 ] as const;
 
-const EXTERNAL_LINK_ATTRS = {
-  target: "_blank",
-  rel: "noopener noreferrer",
+const TECH_TEXT_PROPS = {
+  text: "Work that ships.", textTransform: "uppercase", fontWeight: 400, fontSize: 110,
+  reveal: "letter", dashLength: 4, dashGap: 2, specks: 15, intro: "none", introDuration: 2,
+  clickKick: true, guides: false, fontFamily: "", letterSpacing: -0.03, color: "#efeeeb",
+  accentColor: "#ff3b2f", reach: 180, softness: 0.7, lineStyle: "dashed", strokeWidth: 1.5,
+  speed: 1, bounce: 0.4, selection: true, labels: true, align: "left", draggable: true, sweep: true,
 } as const;
 
-const LINK_PREFIX_SLASH = (
-  <span className="text-[#ff3b2f] select-none font-bold group-hover:translate-x-0.5 transition-transform">
-    //
-  </span>
-);
+const EXTERNAL_ATTRS = { target: "_blank", rel: "noopener noreferrer" } as const;
+const extAttrs = (url: string) => (url.startsWith("http") ? EXTERNAL_ATTRS : undefined);
+const TOTAL_LABEL = String(PROJECTS.length).padStart(2, "0");
 
-const LINK_ARROW_ICON = (
+const LINK_SLASH = (
+  <span className="text-[#ff3b2f] select-none font-bold group-hover:translate-x-0.5 transition-transform">//</span>
+);
+const LINK_ARROW = (
   <ArrowUpRight className="w-3 h-3 text-[#ff3b2f] opacity-80 group-hover:opacity-100 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
 );
 
-const TECH_TEXT_PROPS = {
-  text: "Work that ships.",
-  textTransform: "uppercase",
-  fontWeight: 400,
-  fontSize: 110,
-  reveal: "letter",
-  dashLength: 4,
-  dashGap: 2,
-  specks: 15,
-  intro: "none",
-  introDuration: 2,
-  clickKick: true,
-  guides: false,
-  fontFamily: "",
-  letterSpacing: -0.03,
-  color: "#efeeeb",
-  accentColor: "#ff3b2f",
-  reach: 180,
-  softness: 0.7,
-  lineStyle: "dashed",
-  strokeWidth: 1.5,
-  speed: 1,
-  bounce: 0.4,
-  selection: true,
-  labels: true,
-  align: "left",
-  draggable: true,
-  sweep: true,
-} as const;
-
-const SectionLabel = memo(function SectionLabel({ children }: { children: ReactNode }) {
-  return (
-    <p className="section-label" data-build="type">
-      <span className="label-dot" aria-hidden="true" />
-      <span>{children}</span>
-    </p>
-  );
-});
-
-const ProjectCard = memo(function ProjectCard({ project }: { project: Project }) {
-  const isExternalLink = project.link ? project.link.url.startsWith("http") : false;
-
-  return (
-    <article className="project-card">
-      <div className="project-topline">
-        <span className="project-index" data-build="type">
-          {project.index} / {TOTAL_PROJECTS_LABEL}
-        </span>
-        <span className="project-date" data-build="type">{project.date}</span>
-      </div>
-      <div className="project-content">
-        <div className="project-title-wrap">
-          <p className="project-category" data-build="type">{project.category}</p>
-          <h3 data-build="type">
-            {project.titleLink ? (
-              <a
-                href={project.titleLink}
-                {...EXTERNAL_LINK_ATTRS}
-                className="hover:text-[#ff3b2f] transition-colors"
-              >
-                {project.title}
-              </a>
-            ) : (
-              project.title
-            )}
-          </h3>
-          {project.link && (
-            <div className="mt-4" data-build="pop">
-              <a
-                href={project.link.url}
-                {...(isExternalLink ? EXTERNAL_LINK_ATTRS : undefined)}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-mono text-zinc-300 hover:text-white bg-zinc-900/60 hover:bg-zinc-800/80 border border-zinc-800 hover:border-[#ff3b2f]/60 rounded-[2px] transition-all duration-200 group shadow-sm"
-              >
-                {LINK_PREFIX_SLASH}
-                <span>{project.link.label}</span>
-                {LINK_ARROW_ICON}
-              </a>
-            </div>
-          )}
-        </div>
-        <div className="project-detail">
-          <ul>
-            {project.description.map((item) => (
-              <li key={item} data-build="type">{item}</li>
-            ))}
-          </ul>
-          <div className="project-bottom">
-            <div className="chip-list" data-build="pop" aria-label={`${project.title} technologies`}>
-              {project.stack.map((item) => (
-                <span className="tech-chip" key={item}>
-                  {item}
-                </span>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-    </article>
-  );
-});
-
-const WORK_LABEL = <SectionLabel>SELECTED WORK</SectionLabel>;
+const WORK_LABEL = (
+  <p className="section-label" data-build="type">
+    <span className="label-dot" aria-hidden="true" />
+    <span>SELECTED WORK</span>
+  </p>
+);
 const WORK_SR_HEADING = <span className="sr-only">{TECH_TEXT_PROPS.text}</span>;
-
 const WORK_LEDE = (
   <p className="section-lede" data-build="type">
-    Research and products built across healthcare, applied AI, and full-stack
-    engineering.
+    Research and products built across healthcare, applied AI, and full-stack engineering.
   </p>
 );
-
 const WORK_METRICS_PANEL = (
   <div className="work-metrics" aria-label="Resume highlights">
-    {WORK_METRICS.map((metric) => (
-      <div className="work-metric" key={metric.label} data-build="type">
-        <span>{metric.value}</span>
-        <small>{metric.label}</small>
+    {WORK_METRICS.map(({ value, label }) => (
+      <div className="work-metric" key={label} data-build="type">
+        <span>{value}</span>
+        <small>{label}</small>
       </div>
     ))}
   </div>
 );
 
-const PROJECT_LIST = (
-  <div className="project-list">
-    {PROJECTS.map((project) => (
-      <ProjectCard key={project.index} project={project} />
-    ))}
-  </div>
-);
-
-const WORK_FOOTNOTE = (
-  <p className="section-footnote" data-build="type">
-    Project descriptions and research milestones are drawn from verified academic and clinical work.
-  </p>
+const PROJECT_LIST_AND_FOOTNOTE = (
+  <>
+    <div className="project-list">
+      {PROJECTS.map((project, i) => {
+        const index = String(i + 1).padStart(2, "0");
+        return (
+          <article className="project-card" key={index}>
+            <div className="project-topline">
+              <span className="project-index" data-build="type">{index} / {TOTAL_LABEL}</span>
+              <span className="project-date" data-build="type">{project.date}</span>
+            </div>
+            <div className="project-content">
+              <div className="project-title-wrap">
+                <p className="project-category" data-build="type">{project.category}</p>
+                <h3 data-build="type">
+                  {project.titleLink ? (
+                    <a href={project.titleLink} {...EXTERNAL_ATTRS} className="hover:text-[#ff3b2f] transition-colors">
+                      {project.title}
+                    </a>
+                  ) : (
+                    project.title
+                  )}
+                </h3>
+                {project.link && (
+                  <div className="mt-4" data-build="pop">
+                    <a
+                      href={project.link.url}
+                      {...extAttrs(project.link.url)}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-mono text-zinc-300 hover:text-white bg-zinc-900/60 hover:bg-zinc-800/80 border border-zinc-800 hover:border-[#ff3b2f]/60 rounded-[2px] transition-all duration-200 group shadow-sm"
+                    >
+                      {LINK_SLASH}
+                      <span>{project.link.label}</span>
+                      {LINK_ARROW}
+                    </a>
+                  </div>
+                )}
+              </div>
+              <div className="project-detail">
+                <ul>
+                  {project.description.map((item) => (
+                    <li key={item} data-build="type">{item}</li>
+                  ))}
+                </ul>
+                <div className="project-bottom">
+                  <div className="chip-list" data-build="pop" aria-label={`${project.title} technologies`}>
+                    {project.stack.map((item) => (
+                      <span className="tech-chip" key={item}>{item}</span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+    <p className="section-footnote" data-build="type">
+      Project descriptions and research milestones are drawn from verified academic and clinical work.
+    </p>
+  </>
 );
 
 const WorkSection = memo(function WorkSection() {
@@ -311,8 +228,7 @@ const WorkSection = memo(function WorkSection() {
         </div>
         {WORK_METRICS_PANEL}
       </div>
-      {PROJECT_LIST}
-      {WORK_FOOTNOTE}
+      {PROJECT_LIST_AND_FOOTNOTE}
     </section>
   );
 });
