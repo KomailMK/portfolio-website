@@ -139,6 +139,43 @@ const PROJECTS: readonly Project[] = [
   },
 ];
 
+const TOTAL_PROJECTS_LABEL = String(PROJECTS.length).padStart(2, "0");
+
+const WORK_METRICS = [
+  { value: "04", label: "research entries" },
+  { value: "03", label: "professional roles" },
+] as const;
+
+const TECH_TEXT_PROPS = {
+  text: "Work that ships.",
+  textTransform: "uppercase",
+  fontWeight: 400,
+  fontSize: 110,
+  reveal: "letter",
+  dashLength: 4,
+  dashGap: 2,
+  specks: 15,
+  intro: "none",
+  introDuration: 2,
+  clickKick: true,
+  guides: false,
+  fontFamily: "",
+  letterSpacing: -0.03,
+  color: "#efeeeb",
+  accentColor: "#ff3b2f",
+  reach: 180,
+  softness: 0.7,
+  lineStyle: "dashed",
+  strokeWidth: 1.5,
+  speed: 1,
+  bounce: 0.4,
+  selection: true,
+  labels: true,
+  align: "left",
+  draggable: true,
+  sweep: true,
+} as const;
+
 const SectionLabel = memo(function SectionLabel({ children }: { children: ReactNode }) {
   return (
     <p className="section-label" data-build="type">
@@ -155,36 +192,8 @@ const WorkSection = memo(function WorkSection() {
         <div className="section-heading-main">
           <SectionLabel>SELECTED WORK</SectionLabel>
           <h2 className="section-heading section-heading-tech" id="work-heading" data-build="type">
-            <span className="sr-only">Work that ships.</span>
-            <TechText
-              text="Work that ships."
-              textTransform="uppercase"
-              fontWeight={400}
-              fontSize={110}
-              reveal="letter"
-              dashLength={4}
-              dashGap={2}
-              specks={15}
-              intro="none"
-              introDuration={2}
-              clickKick
-              guides={false}
-              fontFamily=""
-              letterSpacing={-0.03}
-              color="#efeeeb"
-              accentColor="#ff3b2f"
-              reach={180}
-              softness={0.7}
-              lineStyle="dashed"
-              strokeWidth={1.5}
-              speed={1}
-              bounce={0.4}
-              selection
-              labels
-              align="left"
-              draggable
-              sweep
-            />
+            <span className="sr-only">{TECH_TEXT_PROPS.text}</span>
+            <TechText {...TECH_TEXT_PROPS} />
           </h2>
           <p className="section-lede" data-build="type">
             Research and products built across healthcare, applied AI, and full-stack
@@ -192,14 +201,12 @@ const WorkSection = memo(function WorkSection() {
           </p>
         </div>
         <div className="work-metrics" aria-label="Resume highlights">
-          <div className="work-metric" data-build="type">
-            <span>04</span>
-            <small>research entries</small>
-          </div>
-          <div className="work-metric" data-build="type">
-            <span>03</span>
-            <small>professional roles</small>
-          </div>
+          {WORK_METRICS.map((metric) => (
+            <div className="work-metric" key={metric.label} data-build="type">
+              <span>{metric.value}</span>
+              <small>{metric.label}</small>
+            </div>
+          ))}
         </div>
       </div>
       <div className="project-list">
@@ -207,7 +214,7 @@ const WorkSection = memo(function WorkSection() {
           <article className="project-card" key={project.index}>
             <div className="project-topline">
               <span className="project-index" data-build="type">
-                {project.index} / {PROJECTS.length.toString().padStart(2, "0")}
+                {project.index} / {TOTAL_PROJECTS_LABEL}
               </span>
               <span className="project-date" data-build="type">{project.date}</span>
             </div>
