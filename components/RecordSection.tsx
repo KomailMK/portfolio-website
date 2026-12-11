@@ -1,5 +1,4 @@
 "use client";
-import { type ReactNode } from "react";
 import { Sparkles } from "lucide-react";
 import TechText from "./TechText";
 
@@ -75,38 +74,44 @@ const TECH_TEXT_PROPS = {
   speed: 1, bounce: 0.4, selection: true, labels: true, align: "left", draggable: true, sweep: true,
 } as const;
 
-function SectionLabel({ children }: { children: ReactNode }) {
-  return (
-    <p className="section-label" data-build="type">
-      <span className="label-dot" aria-hidden="true" />
-      <span>{children}</span>
-    </p>
-  );
-}
+const RECORD_LABEL = (
+  <p className="section-label" data-build="type">
+    <span className="label-dot" aria-hidden="true" />
+    <span>THE RECORD</span>
+  </p>
+);
+const RECORD_SR_HEADING = <span className="sr-only">{TECH_TEXT_PROPS.text}</span>;
+const RECORD_LEDE = (
+  <p className="section-lede" data-build="type">
+    Experience, research, and education: one step at a time.
+  </p>
+);
+const RECORD_MARK = (
+  <span className="record-mark" data-build="pop" aria-hidden="true">
+    <Sparkles size={24} strokeWidth={1.2} />
+  </span>
+);
+const TIMELINE_NODE = <span className="timeline-node" data-build="pop" aria-hidden="true" />;
 
 export default function RecordSection() {
   return (
     <section className="section record-section" id="record" aria-labelledby="record-heading">
       <div className="section-heading-row">
         <div className="section-heading-main">
-          <SectionLabel>THE RECORD</SectionLabel>
+          {RECORD_LABEL}
           <h2 className="section-heading section-heading-tech" id="record-heading" data-build="type">
-            <span className="sr-only">{TECH_TEXT_PROPS.text}</span>
+            {RECORD_SR_HEADING}
             <TechText {...TECH_TEXT_PROPS} />
           </h2>
-          <p className="section-lede" data-build="type">
-            Experience, research, and education: one step at a time.
-          </p>
+          {RECORD_LEDE}
         </div>
-        <span className="record-mark" data-build="pop" aria-hidden="true">
-          <Sparkles size={24} strokeWidth={1.2} />
-        </span>
+        {RECORD_MARK}
       </div>
       <div className="timeline">
         {TIMELINE_ENTRIES.map((entry) => (
           <article className="timeline-entry" key={entry.title}>
             <div className="timeline-date" data-build="type">{entry.period}</div>
-            <span className="timeline-node" data-build="pop" aria-hidden="true" />
+            {TIMELINE_NODE}
             <div className="timeline-content">
               <span className="timeline-type" data-build="type">{entry.type}</span>
               <h3 data-build="type">{entry.title}</h3>
