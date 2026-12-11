@@ -1,22 +1,25 @@
 "use client";
-import React, { type ReactNode } from "react";
+import React, { memo, type ReactNode } from "react";
 import { ArrowUpRight } from "lucide-react";
 import TechText from "./TechText";
+
 interface ProjectLink {
-  label: string;
-  url: string;
+  readonly label: string;
+  readonly url: string;
 }
+
 interface Project {
-  index: string;
-  title: string;
-  category: string;
-  date: string;
-  description: string[];
-  stack: string[];
-  link?: ProjectLink;
-  titleLink?: string;
+  readonly index: string;
+  readonly title: string;
+  readonly category: string;
+  readonly date: string;
+  readonly description: readonly string[];
+  readonly stack: readonly string[];
+  readonly link?: ProjectLink;
+  readonly titleLink?: string;
 }
-const projects: Project[] = [
+
+const PROJECTS: readonly Project[] = [
   {
     index: "01",
     title: "Federated Vision-Language Models for 3D Brain Tumor Segmentation",
@@ -135,15 +138,17 @@ const projects: Project[] = [
     },
   },
 ];
-function SectionLabel({ children }: { children: ReactNode }) {
+
+const SectionLabel = memo(function SectionLabel({ children }: { children: ReactNode }) {
   return (
     <p className="section-label" data-build="type">
       <span className="label-dot" aria-hidden="true" />
       <span>{children}</span>
     </p>
   );
-}
-export default function WorkSection() {
+});
+
+const WorkSection = memo(function WorkSection() {
   return (
     <section className="section work-section" id="work" aria-labelledby="work-heading">
       <div className="section-heading-row">
@@ -198,11 +203,11 @@ export default function WorkSection() {
         </div>
       </div>
       <div className="project-list">
-        {projects.map((project) => (
+        {PROJECTS.map((project) => (
           <article className="project-card" key={project.index}>
             <div className="project-topline">
               <span className="project-index" data-build="type">
-                {project.index} / {projects.length.toString().padStart(2, "0")}
+                {project.index} / {PROJECTS.length.toString().padStart(2, "0")}
               </span>
               <span className="project-date" data-build="type">{project.date}</span>
             </div>
@@ -265,4 +270,6 @@ export default function WorkSection() {
       </p>
     </section>
   );
-}
+});
+
+export default WorkSection;
