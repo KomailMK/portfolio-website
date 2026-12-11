@@ -262,6 +262,25 @@ const ProjectCard = memo(function ProjectCard({ project }: { project: Project })
   );
 });
 
+const WORK_METRICS_PANEL = (
+  <div className="work-metrics" aria-label="Resume highlights">
+    {WORK_METRICS.map((metric) => (
+      <div className="work-metric" key={metric.label} data-build="type">
+        <span>{metric.value}</span>
+        <small>{metric.label}</small>
+      </div>
+    ))}
+  </div>
+);
+
+const PROJECT_LIST = (
+  <div className="project-list">
+    {PROJECTS.map((project) => (
+      <ProjectCard key={project.index} project={project} />
+    ))}
+  </div>
+);
+
 const WorkSection = memo(function WorkSection() {
   return (
     <section className="section work-section" id="work" aria-labelledby="work-heading">
@@ -277,20 +296,9 @@ const WorkSection = memo(function WorkSection() {
             engineering.
           </p>
         </div>
-        <div className="work-metrics" aria-label="Resume highlights">
-          {WORK_METRICS.map((metric) => (
-            <div className="work-metric" key={metric.label} data-build="type">
-              <span>{metric.value}</span>
-              <small>{metric.label}</small>
-            </div>
-          ))}
-        </div>
+        {WORK_METRICS_PANEL}
       </div>
-      <div className="project-list">
-        {PROJECTS.map((project) => (
-          <ProjectCard key={project.index} project={project} />
-        ))}
-      </div>
+      {PROJECT_LIST}
       <p className="section-footnote" data-build="type">
         Project descriptions and research milestones are drawn from verified academic and clinical work.
       </p>
