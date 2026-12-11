@@ -200,6 +200,68 @@ const SectionLabel = memo(function SectionLabel({ children }: { children: ReactN
   );
 });
 
+const ProjectCard = memo(function ProjectCard({ project }: { project: Project }) {
+  const isExternalLink = project.link ? project.link.url.startsWith("http") : false;
+
+  return (
+    <article className="project-card">
+      <div className="project-topline">
+        <span className="project-index" data-build="type">
+          {project.index} / {TOTAL_PROJECTS_LABEL}
+        </span>
+        <span className="project-date" data-build="type">{project.date}</span>
+      </div>
+      <div className="project-content">
+        <div className="project-title-wrap">
+          <p className="project-category" data-build="type">{project.category}</p>
+          <h3 data-build="type">
+            {project.titleLink ? (
+              <a
+                href={project.titleLink}
+                {...EXTERNAL_LINK_ATTRS}
+                className="hover:text-[#ff3b2f] transition-colors"
+              >
+                {project.title}
+              </a>
+            ) : (
+              project.title
+            )}
+          </h3>
+          {project.link && (
+            <div className="mt-4" data-build="pop">
+              <a
+                href={project.link.url}
+                {...(isExternalLink ? EXTERNAL_LINK_ATTRS : undefined)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-mono text-zinc-300 hover:text-white bg-zinc-900/60 hover:bg-zinc-800/80 border border-zinc-800 hover:border-[#ff3b2f]/60 rounded-[2px] transition-all duration-200 group shadow-sm"
+              >
+                {LINK_PREFIX_SLASH}
+                <span>{project.link.label}</span>
+                {LINK_ARROW_ICON}
+              </a>
+            </div>
+          )}
+        </div>
+        <div className="project-detail">
+          <ul>
+            {project.description.map((item) => (
+              <li key={item} data-build="type">{item}</li>
+            ))}
+          </ul>
+          <div className="project-bottom">
+            <div className="chip-list" data-build="pop" aria-label={`${project.title} technologies`}>
+              {project.stack.map((item) => (
+                <span className="tech-chip" key={item}>
+                  {item}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+  );
+});
+
 const WorkSection = memo(function WorkSection() {
   return (
     <section className="section work-section" id="work" aria-labelledby="work-heading">
@@ -225,66 +287,9 @@ const WorkSection = memo(function WorkSection() {
         </div>
       </div>
       <div className="project-list">
-        {PROJECTS.map((project) => {
-          const isExternalLink = project.link ? project.link.url.startsWith("http") : false;
-          return (
-            <article className="project-card" key={project.index}>
-              <div className="project-topline">
-                <span className="project-index" data-build="type">
-                  {project.index} / {TOTAL_PROJECTS_LABEL}
-                </span>
-                <span className="project-date" data-build="type">{project.date}</span>
-              </div>
-              <div className="project-content">
-                <div className="project-title-wrap">
-                  <p className="project-category" data-build="type">{project.category}</p>
-                  <h3 data-build="type">
-                    {project.titleLink ? (
-                      <a
-                        href={project.titleLink}
-                        {...EXTERNAL_LINK_ATTRS}
-                        className="hover:text-[#ff3b2f] transition-colors"
-                      >
-                        {project.title}
-                      </a>
-                    ) : (
-                      project.title
-                    )}
-                  </h3>
-                  {project.link && (
-                    <div className="mt-4" data-build="pop">
-                      <a
-                        href={project.link.url}
-                        {...(isExternalLink ? EXTERNAL_LINK_ATTRS : undefined)}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-mono text-zinc-300 hover:text-white bg-zinc-900/60 hover:bg-zinc-800/80 border border-zinc-800 hover:border-[#ff3b2f]/60 rounded-[2px] transition-all duration-200 group shadow-sm"
-                      >
-                        {LINK_PREFIX_SLASH}
-                        <span>{project.link.label}</span>
-                        {LINK_ARROW_ICON}
-                      </a>
-                    </div>
-                  )}
-                </div>
-                <div className="project-detail">
-                  <ul>
-                    {project.description.map((item) => (
-                      <li key={item} data-build="type">{item}</li>
-                    ))}
-                  </ul>
-                  <div className="project-bottom">
-                    <div className="chip-list" data-build="pop" aria-label={`${project.title} technologies`}>
-                      {project.stack.map((item) => (
-                        <span className="tech-chip" key={item}>
-                          {item}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </article>
-          );
-        })}
+        {PROJECTS.map((project) => (
+          <ProjectCard key={project.index} project={project} />
+        ))}
       </div>
       <p className="section-footnote" data-build="type">
         Project descriptions and research milestones are drawn from verified academic and clinical work.
