@@ -24,7 +24,7 @@ const ALL_AGENTS_CONFIG = [
   { id: "a13", color: "#EC4899", bg: "rgba(236,72,153,0.28)" },
   { id: "a14", color: "#84CC16", bg: "rgba(132,204,22,0.28)" },
   { id: "a15", color: "#6366F1", bg: "rgba(99,102,241,0.28)" },
-] as const;
+];
 
 const BLUE = "#0D99FF";
 const RED = "#F24822";
@@ -42,35 +42,11 @@ const HOTSPOTS: Record<CursorShape, [number, number]> = {
   ibeam: [12, 12],
 };
 
-const MOBILE_BREAKPOINT = 768;
-const MOBILE_MEDIA_QUERY = "(max-width: 767px)";
-const TWO_PI = Math.PI * 2;
-const WHITESPACE_SPLIT_RE = /(\s+)/;
-const WHITESPACE_ONLY_RE = /^\s+$/;
-const WORD_SPLIT_RE = /\s+/;
-
-const ROOT_APPEARANCE_PROPS = [
-  "color", "font-family", "font-size", "font-weight", "line-height", "letter-spacing",
-  "text-transform", "text-align", "white-space", "background-color", "background-image",
-  "border-top", "border-right", "border-bottom", "border-left", "border-radius",
-  "padding-top", "padding-right", "padding-bottom", "padding-left",
-  "display", "grid-template-columns", "flex-direction", "flex-wrap", "align-items",
-  "justify-content", "gap",
-] as const;
-
-const CHILD_APPEARANCE_PROPS = [
-  "color", "font-family", "font-size", "font-weight", "line-height",
-  "background-color", "border", "border-radius", "padding",
-] as const;
-
-
 interface CachedTarget {
   el: HTMLElement;
-  index: number;
   buildType: BuildType;
   twinKey: string | null;
   twinScope: Element;
-  twinGroup: CachedTarget[] | null;
   parentTargets: HTMLElement[];
   isLongProse: boolean;
 }
@@ -157,12 +133,8 @@ function computeTwinMeta(el: HTMLElement): { key: string | null; scope: Element;
 }
 
 function buildTargetRegistry(): CachedTarget[] {
-  const nodes = document.querySelectorAll<HTMLElement>("[data-build]");
-  const registry: CachedTarget[] = [];
-  const scopeMap = new Map<Element, Map<string, CachedTarget[]>>();
-
-  for (let i = 0; i < nodes.length; i++) {
-    const el = nodes[i];
+  const nodes = Array.from(document.querySelectorAll<HTMLElement>("[data-build]"));
+  return nodes.map((el) => {
     const { key, scope, isLongProse } = computeTwinMeta(el);
     const parentTargets: HTMLElement[] = [];
     let p = el.parentElement;
@@ -170,36 +142,15 @@ function buildTargetRegistry(): CachedTarget[] {
       if (p.hasAttribute("data-build")) parentTargets.push(p);
       p = p.parentElement;
     }
-
-    let twinGroup: CachedTarget[] | null = null;
-    if (key) {
-      let keyMap = scopeMap.get(scope);
-      if (!keyMap) {
-        keyMap = new Map();
-        scopeMap.set(scope, keyMap);
-      }
-      twinGroup = keyMap.get(key) ?? null;
-      if (!twinGroup) {
-        twinGroup = [];
-        keyMap.set(key, twinGroup);
-      }
-    }
-
-    const entry: CachedTarget = {
+    return {
       el,
-      index: i,
       buildType: (el.getAttribute("data-build") as BuildType) || "pop",
       twinKey: key,
       twinScope: scope,
-      twinGroup,
       parentTargets,
       isLongProse,
     };
-    if (twinGroup) twinGroup.push(entry);
-    registry.push(entry);
-  }
-
-  return registry;
+  });
 }
 
 function finalizeElement(el: HTMLElement) {
@@ -234,13 +185,13 @@ function splitIntoWordTokens(element: HTMLElement, staggerMs = 46): HTMLElement[
 
   for (const textNode of textNodes) {
     const rawText = textNode.nodeValue || "";
-    const tokens = rawText.split(WHITESPACE_SPLIT_RE);
+    const tokens = rawText.split(/(\s+)/);
     const fragment = document.createDocumentFragment();
     const isPunctuation = Boolean(textNode.parentElement?.closest(".accent-period, .name-period"));
 
     for (const token of tokens) {
       if (!token) continue;
-      if (WHITESPACE_ONLY_RE.test(token)) {
+      if (/^\s+$/.test(token)) {
         fragment.appendChild(document.createTextNode(token));
       } else {
         const span = document.createElement("span");
@@ -259,16 +210,19 @@ function splitIntoWordTokens(element: HTMLElement, staggerMs = 46): HTMLElement[
   return createdWords;
 }
 
-function copyComputedAppearance(
-  srcEl: Element,
-  dstEl: HTMLElement,
-  root: boolean,
-  precomputedCs?: CSSStyleDeclaration
-) {
-  const cs = precomputedCs ?? getComputedStyle(srcEl);
-  const props = root ? ROOT_APPEARANCE_PROPS : CHILD_APPEARANCE_PROPS;
-  for (let i = 0; i < props.length; i++) {
-    const p = props[i];
+function copyComputedAppearance(srcEl: Element, dstEl: HTMLElement, root: boolean) {
+  const cs = getComputedStyle(srcEl);
+  const props = root
+    ? [
+        "color", "font-family", "font-size", "font-weight", "line-height", "letter-spacing",
+        "text-transform", "text-align", "white-space", "background-color", "background-image",
+        "border-top", "border-right", "border-bottom", "border-left", "border-radius",
+        "padding-top", "padding-right", "padding-bottom", "padding-left",
+        "display", "grid-template-columns", "flex-direction", "flex-wrap", "align-items",
+        "justify-content", "gap",
+      ]
+    : ["color", "font-family", "font-size", "font-weight", "line-height", "background-color", "border", "border-radius", "padding"];
+  for (const p of props) {
     const val = cs.getPropertyValue(p);
     if (val) dstEl.style.setProperty(p, val);
   }
@@ -276,14 +230,13 @@ function copyComputedAppearance(
 
 function makeGhost(source: HTMLElement, layer: HTMLElement): HTMLElement {
   const rect = source.getBoundingClientRect();
-  const cs = getComputedStyle(source);
   const clone = source.cloneNode(true) as HTMLElement;
   clone.removeAttribute("id");
   clone.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
   clone.classList.remove("animate-pop-in", "animate-wipe-in");
 
-  // Reuse computed style on root and copy shallow child appearance
-  copyComputedAppearance(source, clone, true, cs);
+  // Preserve visual appearance cleanly across root & shallow child containers
+  copyComputedAppearance(source, clone, true);
   const srcChildren = source.children;
   const dstChildren = clone.children;
   const limit = Math.min(srcChildren.length, 16);
@@ -291,9 +244,7 @@ function makeGhost(source: HTMLElement, layer: HTMLElement): HTMLElement {
     copyComputedAppearance(srcChildren[i], dstChildren[i] as HTMLElement, false);
   }
 
-  clone.dataset.built = "true";
-  clone.style.visibility = "visible";
-  clone.querySelectorAll<HTMLElement>("[data-build]").forEach((n) => {
+  [clone, ...Array.from(clone.querySelectorAll<HTMLElement>("[data-build]"))].forEach((n) => {
     n.dataset.built = "true";
     n.style.visibility = "visible";
   });
@@ -305,6 +256,7 @@ function makeGhost(source: HTMLElement, layer: HTMLElement): HTMLElement {
     w.style.filter = "none";
   });
 
+  const cs = getComputedStyle(source);
   const hasVisibleBg = cs.backgroundColor !== "rgba(0, 0, 0, 0)" && cs.backgroundColor !== "transparent";
 
   Object.assign(clone.style, {
@@ -334,8 +286,6 @@ function makeGhost(source: HTMLElement, layer: HTMLElement): HTMLElement {
   return clone;
 }
 
-
-
 function measureGap(a: BoxRect, b: BoxRect): MeasureLine | null {
   const aRight = a.x + a.w;
   const bRight = b.x + b.w;
@@ -360,64 +310,6 @@ function measureGap(a: BoxRect, b: BoxRect): MeasureLine | null {
   const x = overlapX > 4 ? Math.max(a.x, b.x) + overlapX / 2 : bottom.x + bottom.w / 2;
   return { x1: x, y1: top.y + top.h, x2: x, y2: bottom.y, gap, horizontal: false };
 }
-
-interface OverlayAccumulator {
-  svg: string;
-  badges: string;
-}
-
-function appendSelectionBox(
-  acc: OverlayAccumulator,
-  bx: number,
-  by: number,
-  bw: number,
-  bh: number,
-  color: string,
-  handles: boolean,
-  badge?: string
-) {
-  const rx = f1(bx);
-  const ry = f1(by);
-  const rw = f1(bw);
-  const rh = f1(bh);
-  acc.svg += `<rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" fill="${color === BLUE ? "rgba(13,153,255,0.06)" : "none"}" stroke="${color}" stroke-width="1.25" stroke-dasharray="4 2.5"/>`;
-  if (handles && bw > 6 && bh > 6) {
-    const x0 = f1(rx - 3);
-    const y0 = f1(ry - 3);
-    const x1 = f1(rx + rw - 3);
-    const y1 = f1(ry + rh - 3);
-    acc.svg +=
-      `<rect x="${x0}" y="${y0}" width="6" height="6" fill="#ffffff" stroke="${color}" stroke-width="1.25"/>` +
-      `<rect x="${x1}" y="${y0}" width="6" height="6" fill="#ffffff" stroke="${color}" stroke-width="1.25"/>` +
-      `<rect x="${x0}" y="${y1}" width="6" height="6" fill="#ffffff" stroke="${color}" stroke-width="1.25"/>` +
-      `<rect x="${x1}" y="${y1}" width="6" height="6" fill="#ffffff" stroke="${color}" stroke-width="1.25"/>`;
-  }
-  if (badge && bw > 14) {
-    acc.badges += `<div class="agent-overlay-badge" style="left:${f1(rx + rw / 2)}px;top:${f1(ry - 21)}px;background:${color}">${badge}</div>`;
-  }
-}
-
-function appendMeasure(acc: OverlayAccumulator, a: BoxRect, b: BoxRect) {
-  const m = measureGap(a, b);
-  if (!m) return;
-  const x1 = f1(m.x1);
-  const y1 = f1(m.y1);
-  const x2 = f1(m.x2);
-  const y2 = f1(m.y2);
-  acc.svg += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${RED}" stroke-width="1.25"/>`;
-  if (m.horizontal) {
-    acc.svg +=
-      `<line x1="${x1}" y1="${f1(y1 - 4)}" x2="${x1}" y2="${f1(y1 + 4)}" stroke="${RED}" stroke-width="1.25"/>` +
-      `<line x1="${x2}" y1="${f1(y2 - 4)}" x2="${x2}" y2="${f1(y2 + 4)}" stroke="${RED}" stroke-width="1.25"/>`;
-    acc.badges += `<div class="agent-overlay-badge" style="left:${f1((m.x1 + m.x2) / 2)}px;top:${f1(m.y1 - 21)}px;background:${RED}">${Math.round(m.gap)}</div>`;
-  } else {
-    acc.svg +=
-      `<line x1="${f1(x1 - 4)}" y1="${y1}" x2="${f1(x1 + 4)}" y2="${y1}" stroke="${RED}" stroke-width="1.25"/>` +
-      `<line x1="${f1(x2 - 4)}" y1="${y2}" x2="${f1(x2 + 4)}" y2="${y2}" stroke="${RED}" stroke-width="1.25"/>`;
-    acc.badges += `<div class="agent-overlay-badge" style="left:${f1(m.x1 + 18)}px;top:${f1((m.y1 + m.y2) / 2 - 9)}px;background:${RED}">${Math.round(m.gap)}</div>`;
-  }
-}
-
 
 function sizeSimilar(a: DOMRect, b: DOMRect) {
   const w = a.width / Math.max(1, b.width);
@@ -486,21 +378,24 @@ export default function CursorOrchestrator({ children }: { children: React.React
   const [isTouring, setIsTouring] = useState(false);
   const [activeBuildingCount, setActiveBuildingCount] = useState(0);
   const [isMobileSize, setIsMobileSize] = useState(false);
+
   // Only recreated when cursor pool size changes (init or desktop<->mobile breakpoint cross)
   const [poolCursors, setPoolCursors] = useState<AgentCursor[]>([]);
+
   const cursorsRef = useRef<AgentCursor[]>([]);
-  const cursorByIdRef = useRef>(new Map());
   const cursorDomRef = useRef<Map<string, CursorDomEntry>>(new Map());
   const overlaySvgRef = useRef<SVGSVGElement | null>(null);
   const overlayBadgesRef = useRef<HTMLDivElement | null>(null);
   const ghostLayerRef = useRef<HTMLDivElement | null>(null);
   const prevOverlayRef = useRef({ svg: "", badges: "" });
+
   const targetsRef = useRef<CachedTarget[]>([]);
   const remainingRef = useRef<CachedTarget[]>([]);
   const activeTasksRef = useRef<ActiveBuildingTask[]>([]);
   const rAFRef = useRef<number | null>(null);
   const lastIsMobileRef = useRef<boolean | null>(null);
   const lastCountRef = useRef(-1);
+
   const isPausedRef = useRef(false);
   const agentsEnabledRef = useRef(false);
   const isTouringRef = useRef(false);
@@ -519,6 +414,7 @@ export default function CursorOrchestrator({ children }: { children: React.React
     lastMoveAt: 0,
     has: false,
   });
+
   const flockRef = useRef({
     centerX: 0,
     centerY: 0,
@@ -528,9 +424,11 @@ export default function CursorOrchestrator({ children }: { children: React.React
     shatterUntil: 0,
     cooldownUntil: 0,
   });
+
   isPausedRef.current = isPaused;
   agentsEnabledRef.current = agentsEnabled;
   isTouringRef.current = isTouring;
+
   const registerCursorDom = useCallback((id: string, wrap: HTMLDivElement | null, rot: SVGSVGElement | null) => {
     if (wrap && rot) {
       cursorDomRef.current.set(id, { wrap, rot, shape: "arrow", clicking: false });
@@ -538,15 +436,18 @@ export default function CursorOrchestrator({ children }: { children: React.React
       cursorDomRef.current.delete(id);
     }
   }, []);
+
   useEffect(() => {
     document.documentElement.classList.toggle("build-paused", isPaused);
   }, [isPaused]);
+
   useEffect(() => {
     document.documentElement.classList.toggle("tour-active", isTouring);
     return () => {
       document.documentElement.classList.remove("tour-active");
     };
   }, [isTouring]);
+
   // 1. Initial config check
   useEffect(() => {
     try {
@@ -554,6 +455,7 @@ export default function CursorOrchestrator({ children }: { children: React.React
       const agentsParam = params.get("agents");
       const saved = localStorage.getItem("portfolio_agents");
       const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
       let enabled = false;
       if (agentsParam === "on") enabled = true;
       else if (agentsParam === "off") enabled = false;
@@ -576,7 +478,7 @@ export default function CursorOrchestrator({ children }: { children: React.React
 
   // 2. Setup cursor pool (16 on desktop, 8 on mobile) - no per-frame React re-renders
   const setupCursors = useCallback((force = false) => {
-    const isMobile = typeof window !== "undefined" && window.innerWidth < MOBILE_BREAKPOINT;
+    const isMobile = typeof window !== "undefined" && window.innerWidth < 768;
     if (!force && lastIsMobileRef.current !== null && lastIsMobileRef.current === isMobile) return;
     lastIsMobileRef.current = isMobile;
     setIsMobileSize(isMobile);
@@ -625,19 +527,15 @@ export default function CursorOrchestrator({ children }: { children: React.React
     discardTasks(activeTasksRef.current);
     activeTasksRef.current = [];
     cursorsRef.current = newCursors;
-    cursorByIdRef.current = new Map(newCursors.map((c) => [c.id, c]));
     setPoolCursors([...newCursors]);
-
   }, []);
 
   useEffect(() => {
     setupCursors(true);
-    const mq = window.matchMedia(MOBILE_MEDIA_QUERY);
-    const handleBreakpoint = () => setupCursors(false);
-    mq.addEventListener("change", handleBreakpoint);
-    return () => mq.removeEventListener("change", handleBreakpoint);
+    const handleResize = () => setupCursors(false);
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
   }, [setupCursors]);
-
 
   const handleBootComplete = useCallback(() => setBooted(true), []);
   const stopTour = useCallback(() => {
@@ -657,15 +555,9 @@ export default function CursorOrchestrator({ children }: { children: React.React
   }, []);
 
   const toggleAgents = useCallback(() => {
-    const togglePause = useCallback(() => setIsPaused((prev) => !prev), []);
-
     setAgentsEnabled((prev) => {
       const next = !prev;
-      try {
-        localStorage.setItem("portfolio_agents", String(next));
-      } catch {
-        // ignore storage restrictions
-      }
+      localStorage.setItem("portfolio_agents", String(next));
       agentsEnabledRef.current = next;
 
       if (!next) {
@@ -735,18 +627,11 @@ export default function CursorOrchestrator({ children }: { children: React.React
 
     let lastTime = performance.now();
 
-      const syncCursorsToDom = (mobile: boolean) => {
+    const syncCursorsToDom = () => {
+      const mobile = window.innerWidth < 768;
       const svgSize = mobile ? 26 : 32;
       const svgScale = svgSize / 28;
       const domMap = cursorDomRef.current;
-      const maxPool = ALL_AGENTS_CONFIG.length;
-      const freeScratch: AgentCursor[] = [];
-      const anglesBuf = new Float64Array(maxPool);
-      const wantVxBuf = new Float64Array(maxPool);
-      const wantVyBuf = new Float64Array(maxPool);
-      const orderBuf: number[] = [];
-      const rankBuf = new Int32Array(maxPool);
-
 
       for (const c of cursorsRef.current) {
         const dom = domMap.get(c.id);
@@ -771,7 +656,6 @@ export default function CursorOrchestrator({ children }: { children: React.React
         }
       }
     };
-
 
     const loop = (currentTime: number) => {
       const dt = Math.min((currentTime - lastTime) / 1000, 0.05);
@@ -806,18 +690,15 @@ export default function CursorOrchestrator({ children }: { children: React.React
             }
           }
         }
+
         // =========================================================================
         // B. INCREMENTAL VIEWPORT DISCOVERY & PASSED-ELEMENT FINALIZATION
         // =========================================================================
         const nextRemaining: CachedTarget[] = [];
         const visibleCandidates: { entry: CachedTarget; rect: DOMRect }[] = [];
-        const busyEls = new Set<HTMLElement>();
-        for (let i = 0; i < activeTasksRef.current.length; i++) {
-          busyEls.add(activeTasksRef.current[i].element);
-        }
+        const busyEls = new Set(activeTasksRef.current.map((t) => t.element));
 
-        for (let i = 0; i < remainingRef.current.length; i++) {
-          const entry = remainingRef.current[i];
+        for (const entry of remainingRef.current) {
           const el = entry.el;
           if (!el.isConnected || el.dataset.built === "true") continue;
 
@@ -839,55 +720,43 @@ export default function CursorOrchestrator({ children }: { children: React.React
         }
         remainingRef.current = nextRemaining;
 
-        if (visibleCandidates.length > 1) {
-          visibleCandidates.sort((a, b) => {
-            const topDiff = a.rect.top - b.rect.top;
-            if (Math.abs(topDiff) > 20) return topDiff;
-            return a.rect.left - b.rect.left;
-          });
-        }
+        visibleCandidates.sort((a, b) => {
+          const topDiff = a.rect.top - b.rect.top;
+          if (Math.abs(topDiff) > 20) return topDiff;
+          return a.rect.left - b.rect.left;
+        });
 
-        let idleCount = 0;
-        for (let i = 0; i < cursorsRef.current.length; i++) {
-          if (!cursorsRef.current[i].isBuilding) idleCount++;
-        }
+        for (const { entry, rect } of visibleCandidates) {
+          const idleCursors = cursorsRef.current.filter((c) => !c.isBuilding);
+          if (idleCursors.length === 0) break;
 
-        for (let i = 0; i < visibleCandidates.length; i++) {
-          if (idleCount === 0) break;
-          const { entry, rect } = visibleCandidates[i];
           const targetEl = entry.el;
           let source: HTMLElement | undefined;
 
-          // Match pre-grouped twin siblings inside the same section for option-drag copying
-          if (entry.twinGroup && entry.twinGroup.length > 1 && !entry.isLongProse && rect.height < vh * 0.72) {
-            let bestSrc: HTMLElement | undefined;
-            let bestDistSq = Infinity;
-            let hasBusySibling = false;
-
-            for (let j = 0; j < entry.twinGroup.length; j++) {
-              const m = entry.twinGroup[j];
-              if (m.el === targetEl) continue;
-              if (busyEls.has(m.el)) {
-                hasBusySibling = true;
+          // Match similar built sibling divs inside same section for option-drag copying
+          if (entry.twinKey && !entry.isLongProse && rect.height < vh * 0.72) {
+            const matches = targetsRef.current.filter(
+              (cand) => cand.el !== targetEl && cand.twinKey === entry.twinKey && cand.twinScope === entry.twinScope
+            );
+            if (matches.length > 0) {
+              let bestSrc: HTMLElement | undefined;
+              let bestDist = Infinity;
+              for (const m of matches) {
+                if (m.el.dataset.built !== "true" || busyEls.has(m.el)) continue;
+                const sr = m.el.getBoundingClientRect();
+                if (!isOnScreen(sr) || !sizeSimilar(sr, rect)) continue;
+                const d = Math.hypot(sr.left - rect.left, sr.top - rect.top);
+                if (d < bestDist) {
+                  bestDist = d;
+                  bestSrc = m.el;
+                }
+              }
+              if (bestSrc) {
+                source = bestSrc;
+              } else if (matches.some((m) => busyEls.has(m.el))) {
+                // Wait for the first sibling card/block in the row/grid to appear, then duplicate it
                 continue;
               }
-              if (m.el.dataset.built !== "true") continue;
-              const sr = m.el.getBoundingClientRect();
-              if (!isOnScreen(sr) || !sizeSimilar(sr, rect)) continue;
-              const dx = sr.left - rect.left;
-              const dy = sr.top - rect.top;
-              const dSq = dx * dx + dy * dy;
-              if (dSq < bestDistSq) {
-                bestDistSq = dSq;
-                bestSrc = m.el;
-              }
-            }
-
-            if (bestSrc) {
-              source = bestSrc;
-            } else if (hasBusySibling) {
-              // Wait for the first sibling card/block in the row/grid to appear, then duplicate it
-              continue;
             }
           }
 
@@ -895,11 +764,9 @@ export default function CursorOrchestrator({ children }: { children: React.React
           const anchorX = srcRect ? srcRect.left + Math.min(srcRect.width * 0.42, 68) : rect.left;
           const anchorY = srcRect ? srcRect.top + Math.min(srcRect.height * 0.45, 32) : rect.top;
 
-          let nearest: AgentCursor | null = null;
+          let nearest = idleCursors[0];
           let bestDistSq = Infinity;
-          for (let j = 0; j < cursorsRef.current.length; j++) {
-            const cand = cursorsRef.current[j];
-            if (cand.isBuilding) continue;
+          for (const cand of idleCursors) {
             const dx = cand.x - anchorX;
             const dy = cand.y - anchorY;
             const d2 = dx * dx + dy * dy;
@@ -908,13 +775,11 @@ export default function CursorOrchestrator({ children }: { children: React.React
               nearest = cand;
             }
           }
-          if (!nearest) break;
 
           nearest.isBuilding = true;
-          idleCount--;
           nearest.clicking = false;
           nearest.press = 0;
-          nearest.currentElementId = targetEl.id || `${entry.buildType}-${entry.index}`;
+          nearest.currentElementId = targetEl.id || `${entry.buildType}-${targetsRef.current.indexOf(entry)}`;
 
           const targetW = Math.max(20, rect.width);
           const targetH = Math.max(16, rect.height);
@@ -963,21 +828,20 @@ export default function CursorOrchestrator({ children }: { children: React.React
         // =========================================================================
         // C. UPDATE ACTIVE TASKS + BUILD IMPERATIVE SWARM REBUILD OVERLAY SVG
         // =========================================================================
-        const overlayAcc: OverlayAccumulator = { svg: "", badges: "" };
-        const tasks = activeTasksRef.current;
-        const cursorMap = cursorByIdRef.current;
-        let writeIdx = 0;
+        let ovSvg = "";
+        let ovBadges = "";
+        const finishedIndices: number[] = [];
 
-        for (let idx = 0; idx < tasks.length; idx++) {
-          const task = tasks[idx];
-          const c = cursorMap.get(task.agentId);
+        activeTasksRef.current.forEach((task, idx) => {
+          const c = cursorsRef.current.find((cur) => cur.id === task.agentId);
           if (!c || !task.element.isConnected) {
             task.ghost?.remove();
             if (task.element.isConnected && task.phase !== "glide" && task.phase !== "grab") {
               finalizeElement(task.element);
             }
+            finishedIndices.push(idx);
             if (c) releaseCursor(c);
-            continue;
+            return;
           }
 
           const currentRect = task.element.getBoundingClientRect();
@@ -996,8 +860,9 @@ export default function CursorOrchestrator({ children }: { children: React.React
             task.ghost = undefined;
             finalizeElement(task.element);
             task.phase = "done";
+            finishedIndices.push(idx);
             releaseCursor(c);
-            continue;
+            return;
           }
           if (currentRect.top > vh + 130) {
             task.ghost?.remove();
@@ -1006,11 +871,52 @@ export default function CursorOrchestrator({ children }: { children: React.React
               finalizeElement(task.element);
             }
             task.phase = "done";
+            finishedIndices.push(idx);
             releaseCursor(c);
-            continue;
+            return;
           }
 
           c.press = Math.max(0, (c.press || 0) - dt * 5.5);
+
+          const drawSelectionBox = (bx: number, by: number, bw: number, bh: number, color: string, handles: boolean, badge?: string) => {
+            const rx = f1(bx);
+            const ry = f1(by);
+            const rw = f1(bw);
+            const rh = f1(bh);
+            ovSvg += `<rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" fill="${color === BLUE ? "rgba(13,153,255,0.06)" : "none"}" stroke="${color}" stroke-width="1.25" stroke-dasharray="4 2.5"/>`;
+            if (handles && bw > 6 && bh > 6) {
+              for (const [hx, hy] of [
+                [rx, ry],
+                [rx + rw, ry],
+                [rx, ry + rh],
+                [rx + rw, ry + rh],
+              ]) {
+                ovSvg += `<rect x="${f1(hx - 3)}" y="${f1(hy - 3)}" width="6" height="6" fill="#ffffff" stroke="${color}" stroke-width="1.25"/>`;
+              }
+            }
+            if (badge && bw > 14) {
+              ovBadges += `<div class="agent-overlay-badge" style="left:${f1(rx + rw / 2)}px;top:${f1(ry - 21)}px;background:${color}">${badge}</div>`;
+            }
+          };
+
+          const drawMeasure = (a: BoxRect, b: BoxRect) => {
+            const m = measureGap(a, b);
+            if (!m) return;
+            const x1 = f1(m.x1);
+            const y1 = f1(m.y1);
+            const x2 = f1(m.x2);
+            const y2 = f1(m.y2);
+            ovSvg += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${RED}" stroke-width="1.25"/>`;
+            if (m.horizontal) {
+              ovSvg += `<line x1="${x1}" y1="${f1(y1 - 4)}" x2="${x1}" y2="${f1(y1 + 4)}" stroke="${RED}" stroke-width="1.25"/>`;
+              ovSvg += `<line x1="${x2}" y1="${f1(y2 - 4)}" x2="${x2}" y2="${f1(y2 + 4)}" stroke="${RED}" stroke-width="1.25"/>`;
+              ovBadges += `<div class="agent-overlay-badge" style="left:${f1((m.x1 + m.x2) / 2)}px;top:${f1(m.y1 - 21)}px;background:${RED}">${Math.round(m.gap)}</div>`;
+            } else {
+              ovSvg += `<line x1="${f1(x1 - 4)}" y1="${y1}" x2="${f1(x1 + 4)}" y2="${y1}" stroke="${RED}" stroke-width="1.25"/>`;
+              ovSvg += `<line x1="${f1(x2 - 4)}" y1="${y2}" x2="${f1(x2 + 4)}" y2="${y2}" stroke="${RED}" stroke-width="1.25"/>`;
+              ovBadges += `<div class="agent-overlay-badge" style="left:${f1(m.x1 + 18)}px;top:${f1((m.y1 + m.y2) / 2 - 9)}px;background:${RED}">${Math.round(m.gap)}</div>`;
+            }
+          };
 
           if (task.phase === "glide") {
             c.shape = "cross";
@@ -1052,7 +958,7 @@ export default function CursorOrchestrator({ children }: { children: React.React
             task.drawW = w * ratioX;
             task.drawH = h * ratioY;
 
-            appendSelectionBox(overlayAcc, left, top, task.drawW, task.drawH, BLUE, true, `${Math.round(task.drawW)} × ${Math.round(task.drawH)}`);
+            drawSelectionBox(left, top, task.drawW, task.drawH, BLUE, true, `${Math.round(task.drawW)} × ${Math.round(task.drawH)}`);
 
             if (doneDrag) {
               c.clicking = false;
@@ -1092,7 +998,7 @@ export default function CursorOrchestrator({ children }: { children: React.React
               initMoveTo(task, c.x, c.y, left, top, 1.15, 0.7);
             } else {
               task.phaseTimer += dt;
-              appendSelectionBox(overlayAcc, sr.left, sr.top, sr.width, sr.height, BLUE, true, `${Math.round(sr.width)} × ${Math.round(sr.height)}`);
+              drawSelectionBox(sr.left, sr.top, sr.width, sr.height, BLUE, true, `${Math.round(sr.width)} × ${Math.round(sr.height)}`);
               if (task.phaseTimer >= 0.08) {
                 c.shape = "dup";
                 const layer = ghostLayerRef.current;
@@ -1132,9 +1038,9 @@ export default function CursorOrchestrator({ children }: { children: React.React
             }
 
             const ghostBox: BoxRect = { x: gx, y: gy, w: curW, h: curH };
-            appendSelectionBox(overlayAcc, srcBox.x, srcBox.y, srcBox.w, srcBox.h, RED, false);
-            appendSelectionBox(overlayAcc, ghostBox.x, ghostBox.y, ghostBox.w, ghostBox.h, RED, true);
-            appendMeasure(overlayAcc, srcBox, ghostBox);
+            drawSelectionBox(srcBox.x, srcBox.y, srcBox.w, srcBox.h, RED, false);
+            drawSelectionBox(ghostBox.x, ghostBox.y, ghostBox.w, ghostBox.h, RED, true);
+            drawMeasure(srcBox, ghostBox);
 
             if (doneCarry) {
               task.ghost?.remove();
@@ -1153,7 +1059,7 @@ export default function CursorOrchestrator({ children }: { children: React.React
             if (task.buildType === "type") {
               c.shape = "ibeam";
               c.actionState = "TYPESETTING";
-              const wordsCount = (el.textContent?.trim() || "").split(WORD_SPLIT_RE).filter(Boolean).length;
+              const wordsCount = (el.textContent?.trim() || "").split(/\s+/).filter(Boolean).length;
               const stagger = wordsCount < 8 ? 50 : wordsCount < 18 ? 38 : 28;
               const wordElements = splitIntoWordTokens(el, stagger);
               task.wordElements = wordElements;
@@ -1182,7 +1088,7 @@ export default function CursorOrchestrator({ children }: { children: React.React
             if (task.measureTimer > 0 && task.source?.isConnected) {
               task.measureTimer -= dt;
               const sr = task.source.getBoundingClientRect();
-              appendMeasure(overlayAcc, { x: sr.left, y: sr.top, w: sr.width, h: sr.height }, { x: left, y: top, w, h });
+              drawMeasure({ x: sr.left, y: sr.top, w: sr.width, h: sr.height }, { x: left, y: top, w, h });
             }
 
             if (task.buildType === "type" && task.wordElements && task.wordElements.length > 0) {
@@ -1201,10 +1107,10 @@ export default function CursorOrchestrator({ children }: { children: React.React
                 c.x += (tx - c.x) * lerp;
                 c.y += (ty - c.y) * lerp;
               }
-              appendSelectionBox(overlayAcc, left, top, w, h, BLUE, false);
+              drawSelectionBox(left, top, w, h, BLUE, false);
             } else {
               c.shape = "arrow";
-              appendSelectionBox(overlayAcc, left, top, w, h, BLUE, true, `${Math.round(w)} × ${Math.round(h)}`);
+              drawSelectionBox(left, top, w, h, BLUE, true, `${Math.round(w)} × ${Math.round(h)}`);
             }
 
             if (task.phaseTimer >= task.revealDuration) {
@@ -1218,49 +1124,46 @@ export default function CursorOrchestrator({ children }: { children: React.React
             if (task.measureTimer > 0 && task.source?.isConnected) {
               task.measureTimer -= dt;
               const sr = task.source.getBoundingClientRect();
-              appendMeasure(overlayAcc, { x: sr.left, y: sr.top, w: sr.width, h: sr.height }, { x: left, y: top, w, h });
+              drawMeasure({ x: sr.left, y: sr.top, w: sr.width, h: sr.height }, { x: left, y: top, w, h });
             }
             if (task.phaseTimer >= 0.14) task.phase = "done";
           }
 
           if (task.phase === "done") {
+            finishedIndices.push(idx);
             releaseCursor(c);
-            continue;
           }
+        });
 
-          tasks[writeIdx++] = task;
+        for (let i = finishedIndices.length - 1; i >= 0; i--) {
+          activeTasksRef.current.splice(finishedIndices[i], 1);
         }
-        tasks.length = writeIdx;
 
         // Write imperative SVG & badges ONLY when changed (idle flock touches ZERO DOM nodes here)
-        if (overlaySvgRef.current && overlayAcc.svg !== prevOverlayRef.current.svg) {
-          overlaySvgRef.current.innerHTML = overlayAcc.svg;
-          prevOverlayRef.current.svg = overlayAcc.svg;
+        if (overlaySvgRef.current && ovSvg !== prevOverlayRef.current.svg) {
+          overlaySvgRef.current.innerHTML = ovSvg;
+          prevOverlayRef.current.svg = ovSvg;
         }
-        if (overlayBadgesRef.current && overlayAcc.badges !== prevOverlayRef.current.badges) {
-          overlayBadgesRef.current.innerHTML = overlayAcc.badges;
-          prevOverlayRef.current.badges = overlayAcc.badges;
+        if (overlayBadgesRef.current && ovBadges !== prevOverlayRef.current.badges) {
+          overlayBadgesRef.current.innerHTML = ovBadges;
+          prevOverlayRef.current.badges = ovBadges;
         }
 
-        const nowCount = tasks.length;
+        const nowCount = activeTasksRef.current.length;
         if (nowCount !== lastCountRef.current) {
           lastCountRef.current = nowCount;
           setActiveBuildingCount(nowCount);
         }
 
-
         // =========================================================================
         // D. SWARM REBUILD BOIDS ORBIT & CROWD FOLLOW PHYSICS
+        //    Free cursors circulate in Swarm Rebuild's uneven 3-lobed triangular
+        //    pattern. Moving the pointer makes them flock & follow as a crowd,
+        //    then settle evenly around the cursor; sweeping through shatters them.
         // =========================================================================
-        freeScratch.length = 0;
-        for (let i = 0; i < cursorsRef.current.length; i++) {
-          const c = cursorsRef.current[i];
-          if (!c.isBuilding) freeScratch.push(c);
-        }
-        const freeCount = freeScratch.length;
-
-        if (freeCount > 0) {
-          const isMobileView = vw < MOBILE_BREAKPOINT;
+        const free = cursorsRef.current.filter((c) => !c.isBuilding);
+        if (free.length > 0) {
+          const isMobileView = vw < 768;
           const scale = isMobileView ? 0.68 : 1;
           const tSec = currentTime * 0.001;
           const mouse = mouseRef.current;
@@ -1280,17 +1183,15 @@ export default function CursorOrchestrator({ children }: { children: React.React
           const timeSinceMove = currentTime - mouse.lastMoveAt;
           const pointerMoving = mouse.has && timeSinceMove < 180;
 
-          // Compute swarm centroid & polar angles in one pass
+          // Compute swarm centroid & average distance to target
           let sumX = 0;
           let sumY = 0;
-          for (let i = 0; i < freeCount; i++) {
-            const c = freeScratch[i];
+          for (const c of free) {
             sumX += c.x;
             sumY += c.y;
-            anglesBuf[i] = Math.atan2(c.y - aimY, c.x - aimX);
           }
-          const avgX = sumX / freeCount;
-          const avgY = sumY / freeCount;
+          const avgX = sumX / free.length;
+          const avgY = sumY / free.length;
           const crowdLag = Math.hypot(aimX - avgX, aimY - avgY);
 
           const R = 118 * scale * (1 + 0.14 * Math.sin(tSec * 0.55));
@@ -1318,71 +1219,64 @@ export default function CursorOrchestrator({ children }: { children: React.React
           const swirl = Math.tanh(Math.cos(tSec * 0.11) * 3);
           const shattered = currentTime < f.shatterUntil;
 
-          // Sort free cursors by angle ONLY while angular spacing pressure is active
-          const useEvenSpacing = f.evenBlend > 0.05 && freeCount > 2;
-          if (useEvenSpacing) {
-            orderBuf.length = freeCount;
-            for (let i = 0; i < freeCount; i++) orderBuf[i] = i;
-            orderBuf.sort((a, b) => anglesBuf[a] - anglesBuf[b]);
-            for (let rank = 0; rank < freeCount; rank++) {
-              rankBuf[orderBuf[rank]] = rank;
-            }
-          }
+          // Sort free cursors by current angle around target for even angular spacing pressure
+          const indexedAngles = free
+            .map((c, idx) => ({ idx, ang: Math.atan2(c.y - aimY, c.x - aimX) }))
+            .sort((a, b) => a.ang - b.ang);
+          const angleRank = new Int32Array(free.length);
+          indexedAngles.forEach((item, rank) => {
+            angleRank[item.idx] = rank;
+          });
 
-          const cohScale = f.crowdFollow * 1.4;
-          const radPullGain = 4.2 + f.crowdFollow * 2.2;
-          const invFarSpan = 1 / (520 * scale);
-          const evenR = R * 0.96;
+          const wantVx: number[] = [];
+          const wantVy: number[] = [];
 
-          for (let i = 0; i < freeCount; i++) {
-            const c = freeScratch[i];
+          for (let i = 0; i < free.length; i++) {
+            const c = free[i];
             const vx = c.x - aimX;
             const vy = c.y - aimY;
             const d = Math.hypot(vx, vy) || 0.01;
             const nx = vx / d;
             const ny = vy / d;
-            const ang = anglesBuf[i];
+            const ang = Math.atan2(vy, vx);
 
+            // Uneven 3-lobed triangular radius (from Swarm Rebuild `3 * ang`)
             const off = ((c.orbit ?? 110) - 118) * 0.55 * scale;
             const triangularR = R * (1 + 0.36 * Math.sin(3 * ang + tSec * 0.65)) + off;
+            const evenR = R * 0.96;
             const rr = triangularR * (1 - f.evenBlend) + evenR * f.evenBlend;
 
+            // Even angular spacing pressure when settling after a pointer move
             let spacingTang = 0;
-            if (useEvenSpacing) {
-              const rank = rankBuf[i];
-              const prev = anglesBuf[orderBuf[(rank - 1 + freeCount) % freeCount]];
-              const next = anglesBuf[orderBuf[(rank + 1) % freeCount]];
-              const gapPrev = ((ang - prev + TWO_PI) % TWO_PI) || 0;
-              const gapNext = ((next - ang + TWO_PI) % TWO_PI) || 0;
+            if (f.evenBlend > 0.05 && free.length > 2) {
+              const rank = angleRank[i];
+              const prev = indexedAngles[(rank - 1 + free.length) % free.length].ang;
+              const next = indexedAngles[(rank + 1) % free.length].ang;
+              const gapPrev = ((ang - prev + Math.PI * 2) % (Math.PI * 2)) || 0;
+              const gapNext = ((next - ang + Math.PI * 2) % (Math.PI * 2)) || 0;
               spacingTang = clamp((gapNext - gapPrev) * 140, -160, 160) * f.evenBlend;
             }
 
             const spinMult = 0.72 + (c.spinRate ?? 1.2) * 0.18;
             const baseTang = 285 * scale * spinMult * swirl + spacingTang;
-            const radPull = clamp((rr - d) * radPullGain, -2600, 1500);
-            const far = Math.min(1, Math.max(0, (d - rr) * invFarSpan));
+            const radPull = clamp((rr - d) * (4.2 + f.crowdFollow * 2.2), -2600, 1500);
+            const far = Math.min(1, Math.max(0, (d - rr) / (520 * scale)));
             const curlBoost = (c.curl ?? 0) * 340 * far;
 
+            // Crowd cohesion force toward swarm centroid while chasing moved pointer
+            const cohScale = f.crowdFollow * 1.4;
             const cxForce = (avgX - c.x) * cohScale;
             const cyForce = (avgY - c.y) * cohScale;
 
-            wantVxBuf[i] = -ny * baseTang + nx * radPull - ny * curlBoost + cxForce;
-            wantVyBuf[i] = nx * baseTang + ny * radPull + nx * curlBoost + cyForce;
+            wantVx.push(-ny * baseTang + nx * radPull - ny * curlBoost + cxForce);
+            wantVy.push(nx * baseTang + ny * radPull + nx * curlBoost + cyForce);
           }
 
           const neighborR = 96 * scale;
           const sepR = (38 + f.evenBlend * 14) * scale;
-          const maxInteractR = neighborR > sepR ? neighborR : sepR;
-          const maxInteractRSq = maxInteractR * maxInteractR;
-          const alignWeight = 0.28 + f.crowdFollow * 0.16;
-          const R0 = 46 * scale;
-          const R0Sq = R0 * R0;
-          const rotLerp = 1 - Math.exp(-dt * 9);
-          const blastDrag = shattered ? Math.exp(-dt * 2.4) : 1;
-          const spinDrag = shattered ? Math.exp(-dt * 1.9) : 1;
 
-          for (let i = 0; i < freeCount; i++) {
-            const c = freeScratch[i];
+          for (let i = 0; i < free.length; i++) {
+            const c = free[i];
             c.actionState = "FREE";
             c.shape = "arrow";
             c.press = 0;
@@ -1391,9 +1285,11 @@ export default function CursorOrchestrator({ children }: { children: React.React
             let cvy = c.vy ?? 0;
 
             if (shattered) {
-              cvx *= blastDrag;
-              cvy *= blastDrag;
-              c.spin = (c.spin ?? 0) * spinDrag;
+              // Blast burst coasting with air drag and tumbling spin
+              const drag = Math.exp(-dt * 2.4);
+              cvx *= drag;
+              cvy *= drag;
+              c.spin = (c.spin ?? 0) * Math.exp(-dt * 1.9);
               c.rotation = (c.rotation ?? 0) + (c.spin ?? 0) * dt;
               c.x += cvx * dt;
               c.y += cvy * dt;
@@ -1408,14 +1304,12 @@ export default function CursorOrchestrator({ children }: { children: React.React
             let sx = 0;
             let sy = 0;
 
-            for (let j = 0; j < freeCount; j++) {
+            for (let j = 0; j < free.length; j++) {
               if (j === i) continue;
-              const q = freeScratch[j];
+              const q = free[j];
               const dx = c.x - q.x;
               const dy = c.y - q.y;
-              const dSq = dx * dx + dy * dy;
-              if (dSq >= maxInteractRSq) continue;
-              const d = Math.sqrt(dSq) || 0.01;
+              const d = Math.hypot(dx, dy) || 0.01;
               if (d < neighborR) {
                 const w = 1 - d / neighborR;
                 ax += (q.vx ?? 0) * w;
@@ -1429,30 +1323,29 @@ export default function CursorOrchestrator({ children }: { children: React.React
               }
             }
 
-            let fx = wantVxBuf[i] + sx;
-            let fy = wantVyBuf[i] + sy;
+            let fx = wantVx[i] + sx;
+            let fy = wantVy[i] + sy;
             if (wsum > 0) {
+              const alignWeight = 0.28 + f.crowdFollow * 0.16;
               fx = fx * (1 - alignWeight) + (ax / wsum) * alignWeight;
               fy = fy * (1 - alignWeight) + (ay / wsum) * alignWeight;
             }
 
             const distBeyond = Math.max(0, Math.hypot(c.x - aimX, c.y - aimY) - 165 * scale);
             const maxV = (c.speed ?? 650) * (1.25 + Math.min(3.2, distBeyond / 85));
-            const flSq = fx * fx + fy * fy;
-            if (flSq > maxV * maxV) {
-              const s = maxV / Math.sqrt(flSq);
-              fx *= s;
-              fy *= s;
+            const fl = Math.hypot(fx, fy);
+            if (fl > maxV) {
+              fx *= maxV / fl;
+              fy *= maxV / fl;
             }
 
             let gx = (fx - cvx) * 6;
             let gy = (fy - cvy) * 6;
             const maxF = (c.force ?? 1700) * (1.35 + Math.min(4.8, distBeyond / 50));
-            const glSq = gx * gx + gy * gy;
-            if (glSq > maxF * maxF) {
-              const s = maxF / Math.sqrt(glSq);
-              gx *= s;
-              gy *= s;
+            const gl = Math.hypot(gx, gy);
+            if (gl > maxF) {
+              gx *= maxF / gl;
+              gy *= maxF / gl;
             }
 
             cvx += gx * dt;
@@ -1464,9 +1357,9 @@ export default function CursorOrchestrator({ children }: { children: React.React
             if (mouse.has) {
               const rx = c.x - mouse.x;
               const ry = c.y - mouse.y;
-              const rdSq = rx * rx + ry * ry;
-              if (rdSq < R0Sq) {
-                const rd = Math.sqrt(rdSq) || 0.01;
+              const rd = Math.hypot(rx, ry) || 0.01;
+              const R0 = 46 * scale;
+              if (rd < R0) {
                 const nx = rx / rd;
                 const ny = ry / rd;
                 c.x = mouse.x + nx * R0;
@@ -1484,16 +1377,14 @@ export default function CursorOrchestrator({ children }: { children: React.React
             c.vx = cvx;
             c.vy = cvy;
 
-            if (cvx * cvx + cvy * cvy >= 576) {
+            if (Math.hypot(cvx, cvy) >= 24) {
               const targetRot = Math.atan2(cvy, cvx) * RAD_TO_DEG + 128;
-              c.rotation = lerpAngle(c.rotation ?? 0, targetRot, rotLerp);
+              c.rotation = lerpAngle(c.rotation ?? 0, targetRot, 1 - Math.exp(-dt * 9));
             }
           }
         }
 
-        syncCursorsToDom(vw < MOBILE_BREAKPOINT);
-
-
+        syncCursorsToDom();
       }
 
       rAFRef.current = requestAnimationFrame(loop);
@@ -1544,55 +1435,47 @@ export default function CursorOrchestrator({ children }: { children: React.React
       const dtSec = elapsedMs * 0.001;
       const px = m.x;
       const py = m.y;
-      const sx = x - px;
-      const sy = y - py;
-      const segLenSq = sx * sx + sy * sy;
-      const vxMs = sx / elapsedMs;
-      const vyMs = sy / elapsedMs;
-      const speedPxMs = Math.sqrt(segLenSq) / elapsedMs;
+      const vxMs = (x - px) / elapsedMs;
+      const vyMs = (y - py) / elapsedMs;
+      const speedPxMs = Math.hypot(vxMs, vyMs);
       const k = Math.min(1, dtSec * 18);
-      m.tvx += (sx / dtSec - m.tvx) * k;
-      m.tvy += (sy / dtSec - m.tvy) * k;
+      m.tvx += ((x - px) / dtSec - m.tvx) * k;
+      m.tvy += ((y - py) / dtSec - m.tvy) * k;
       m.prevX = px;
       m.prevY = py;
       m.x = x;
       m.y = y;
       m.t = now;
-      if (segLenSq > 4) m.lastMoveAt = now;
+      if (Math.hypot(x - px, y - py) > 2) m.lastMoveAt = now;
 
       const f = flockRef.current;
       if (now < f.cooldownUntil || speedPxMs < 0.34) return;
 
-      const allCursors = cursorsRef.current;
+      const freeCursors = cursorsRef.current.filter((c) => !c.isBuilding);
+      if (freeCursors.length < Math.max(4, Math.ceil(cursorsRef.current.length / 2))) return;
+
       let cx = 0;
       let cy = 0;
-      let freeCount = 0;
-      for (let i = 0; i < allCursors.length; i++) {
-        const c = allCursors[i];
-        if (!c.isBuilding) {
-          cx += c.x;
-          cy += c.y;
-          freeCount++;
-        }
+      for (const c of freeCursors) {
+        cx += c.x;
+        cy += c.y;
       }
-      if (freeCount < Math.max(4, Math.ceil(allCursors.length / 2))) return;
-      cx /= freeCount;
-      cy /= freeCount;
+      cx /= freeCursors.length;
+      cy /= freeCursors.length;
 
-      const shatterR = (lastIsMobileRef.current ?? window.innerWidth < MOBILE_BREAKPOINT) ? 55 : 88;
-      const t = clamp(((cx - px) * sx + (cy - py) * sy) / (segLenSq || 1), 0, 1);
+      const shatterR = window.innerWidth < 768 ? 55 : 88;
+      const sx = x - px;
+      const sy = y - py;
+      const segLenSq = sx * sx + sy * sy || 1;
+      const t = clamp(((cx - px) * sx + (cy - py) * sy) / segLenSq, 0, 1);
       const nearX = px + sx * t;
       const nearY = py + sy * t;
-      const distSq = (cx - nearX) * (cx - nearX) + (cy - nearY) * (cy - nearY);
-      const hitThreshold = shatterR * 0.72;
-      const startDistSq = (px - cx) * (px - cx) + (py - cy) * (py - cy);
-      const outsideThreshold = shatterR * 0.65;
-      if (distSq < hitThreshold * hitThreshold && (startDistSq > outsideThreshold * outsideThreshold || speedPxMs > 0.85)) {
+      const dist = Math.hypot(cx - nearX, cy - nearY);
+      const startedOutside = Math.hypot(px - cx, py - cy) > shatterR * 0.65;
+      if (dist < shatterR * 0.72 && (startedOutside || speedPxMs > 0.85)) {
         shatter(nearX, nearY, vxMs, vyMs);
       }
     };
-
-
 
     const onPointerDown = (e: PointerEvent) => {
       const m = mouseRef.current;
@@ -1608,12 +1491,9 @@ export default function CursorOrchestrator({ children }: { children: React.React
 
     return () => {
       if (rAFRef.current) cancelAnimationFrame(rAFRef.current);
-      discardTasks(activeTasksRef.current);
-      activeTasksRef.current = [];
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerdown", onPointerDown);
     };
-
   }, [booted, agentsEnabled]);
 
   // 4. Keyboard & scroll interruptions
@@ -1626,7 +1506,6 @@ export default function CursorOrchestrator({ children }: { children: React.React
       if (key === "p") {
         e.preventDefault();
         setIsPaused((prev) => !prev);
-        togglePause();
       } else if (key === "a") {
         e.preventDefault();
         toggleAgents();
@@ -1681,14 +1560,13 @@ export default function CursorOrchestrator({ children }: { children: React.React
 
       <DockControls
         isPaused={isPaused}
-        onTogglePause={togglePause}
+        onTogglePause={() => setIsPaused((prev) => !prev)}
         agentsEnabled={agentsEnabled}
         onToggleAgents={toggleAgents}
         isTouring={isTouring}
         onToggleTour={startTour}
         activeBuildingCount={activeBuildingCount}
       />
-
     </>
   );
 }
