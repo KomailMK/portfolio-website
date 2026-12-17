@@ -1,4 +1,5 @@
 @import "tailwindcss";
+
 :root {
   --background: #09090b;
   --surface: #0e0e10;
@@ -10,20 +11,24 @@
   --accent: #ff3b2f;
   --blue-wire: #63a9ff;
 }
+
 @property --spot-inner {
   syntax: "<length-percentage>";
   inherits: true;
   initial-value: 0px;
 }
+
 @property --spot-outer {
   syntax: "<length-percentage>";
   inherits: true;
   initial-value: 0px;
 }
+
 @layer base {
   * {
     box-sizing: border-box;
   }
+
   html {
     max-width: 100%;
     overflow-x: clip;
@@ -31,6 +36,7 @@
     scroll-padding-top: 82px;
     background: var(--background);
   }
+
   body {
     min-width: 320px;
     max-width: 100%;
@@ -42,50 +48,62 @@
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
+
   ::selection {
     background: var(--accent);
     color: #fff;
   }
+
   a {
     color: inherit;
     text-decoration: none;
   }
+
   button,
   a {
     -webkit-tap-highlight-color: transparent;
   }
+
   a:focus-visible,
   button:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 5px;
   }
+
   button:disabled {
     cursor: not-allowed;
     opacity: 0.5;
   }
 }
+
 html.build-mode [data-build]:not([data-built="true"]):not(.build-reveal) {
   visibility: hidden;
 }
+
 .build-char {
   opacity: 0;
   transition: opacity 36ms linear;
   transition-delay: calc(var(--char-index) * 11ms);
 }
+
 .build-typing .build-char {
   opacity: 1;
 }
+
 .build-finished .build-char {
   opacity: 1;
   transition: none;
   transition-delay: 0ms;
 }
+
 .build-wiping {
   animation: wipe-in 750ms cubic-bezier(0.19, 1, 0.22, 1) both;
 }
+
 .build-popping {
   animation: pop-in 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
+
 .boot-loader {
   position: fixed;
   z-index: 80;
@@ -99,16 +117,19 @@ html.build-mode [data-build]:not([data-built="true"]):not(.build-reveal) {
   transition: opacity 320ms ease, visibility 320ms ease;
   visibility: hidden;
 }
+
 .boot-loader.is-active {
   opacity: 1;
   pointer-events: auto;
   visibility: visible;
 }
+
 html:not(.build-mode) .boot-loader {
   opacity: 0;
   pointer-events: none;
   visibility: hidden;
 }
+
 .boot-loader-inner {
   display: flex;
   width: min(320px, 100%);
@@ -116,6 +137,7 @@ html:not(.build-mode) .boot-loader {
   align-items: flex-start;
   gap: 14px;
 }
+
 .boot-loader-eyebrow,
 .boot-loader-caption,
 .hero-toplink,
@@ -137,16 +159,19 @@ html:not(.build-mode) .boot-loader {
   letter-spacing: 0.09em;
   text-transform: uppercase;
 }
+
 .boot-loader-eyebrow {
   color: var(--accent);
   font-size: 10px;
 }
+
 .boot-loader-title {
   font-family: var(--font-anton), Impact, sans-serif;
   font-size: 31px;
   letter-spacing: -0.02em;
   text-transform: uppercase;
 }
+
 .boot-loader-track {
   position: relative;
   width: 100%;
@@ -154,6 +179,7 @@ html:not(.build-mode) .boot-loader {
   overflow: hidden;
   background: #28272a;
 }
+
 .boot-loader-progress {
   position: absolute;
   inset: 0;
@@ -162,12 +188,14 @@ html:not(.build-mode) .boot-loader {
   transform-origin: left center;
   animation: boot-progress 980ms cubic-bezier(0.5, 0, 0.3, 1) infinite alternate;
 }
+
 .boot-loader-caption {
   color: var(--muted);
   font-size: 9px;
   letter-spacing: 0.04em;
   text-transform: none;
 }
+
 .hero {
   position: relative;
   display: flex;
@@ -181,6 +209,7 @@ html:not(.build-mode) .boot-loader {
     radial-gradient(ellipse at 50% 70%, rgba(255, 59, 47, 0.04), transparent 49%),
     var(--background);
 }
+
 .hero-noise {
   position: absolute;
   z-index: -1;
@@ -189,6 +218,7 @@ html:not(.build-mode) .boot-loader {
   opacity: 0.09;
   pointer-events: none;
 }
+
 .hero-topline {
   position: relative;
   z-index: 5;
@@ -198,16 +228,19 @@ html:not(.build-mode) .boot-loader {
   justify-content: space-between;
   padding: 29px clamp(22px, 5.2vw, 84px);
 }
+
 .wordmark,
 .footer-brand {
   font-family: var(--font-anton), Impact, sans-serif;
   font-size: 22px;
   letter-spacing: -0.04em;
 }
+
 .wordmark > span:not(.reveal-word),
 .footer-brand > span:not(.reveal-word) {
   color: var(--accent);
 }
+
 .hero-toplink {
   display: inline-flex;
   align-items: center;
@@ -216,9 +249,11 @@ html:not(.build-mode) .boot-loader {
   font-size: 9px;
   transition: color 180ms ease;
 }
+
 .hero-toplink:hover {
   color: var(--accent);
 }
+
 .hero-giant {
   position: absolute;
   z-index: -1;
@@ -249,6 +284,7 @@ html:not(.build-mode) .boot-loader {
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
+
 .hero-giant::after {
   position: absolute;
   inset: 0;
@@ -276,6 +312,7 @@ html:not(.build-mode) .boot-loader {
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
+
 .hero-photo-glow {
   position: absolute;
   z-index: -1;
@@ -288,6 +325,7 @@ html:not(.build-mode) .boot-loader {
   filter: blur(17px);
   transform: translateX(-50%);
 }
+
 .hero-portrait {
   position: absolute;
   z-index: 0;
@@ -299,6 +337,7 @@ html:not(.build-mode) .boot-loader {
   transform: translateX(-50%);
   pointer-events: none;
 }
+
 .portrait-image {
   object-fit: contain;
   object-position: center bottom;
@@ -306,12 +345,14 @@ html:not(.build-mode) .boot-loader {
   mask-image: linear-gradient(to bottom, black 68%, rgba(0, 0, 0, 0.84) 83%, transparent 100%);
   -webkit-mask-image: linear-gradient(to bottom, black 68%, rgba(0, 0, 0, 0.84) 83%, transparent 100%);
 }
+
 .portrait-bottom-fade {
   position: absolute;
   inset: auto -15% -1px;
   height: 20%;
   background: linear-gradient(to bottom, transparent, var(--background) 94%);
 }
+
 .hero-content {
   position: relative;
   z-index: 2;
@@ -323,11 +364,13 @@ html:not(.build-mode) .boot-loader {
   gap: 8%;
   padding: 0 clamp(22px, 8.3vw, 142px) 75px;
 }
+
 .hero-intro {
   width: min(100%, 470px);
   align-self: center;
   padding-top: 37px;
 }
+
 .handwritten {
   position: relative;
   z-index: 5;
@@ -340,10 +383,12 @@ html:not(.build-mode) .boot-loader {
   transform: rotate(-4deg);
   transform-origin: left center;
 }
+
 .handwritten .split-parent > span {
   display: inline-block;
   line-height: 1;
 }
+
 .hero-name {
   position: relative;
   z-index: 2;
@@ -356,25 +401,31 @@ html:not(.build-mode) .boot-loader {
   text-transform: uppercase;
   text-wrap: balance;
 }
+
 .hero-name-line {
   display: block;
   width: fit-content;
   max-width: 100%;
 }
+
 .hero-name .hero-name-line > span {
   display: inline-block;
   line-height: 0.82;
 }
+
 .hero-name .split-char {
   letter-spacing: 0;
 }
+
 .hero-name .split-char + .split-char {
   margin-left: -0.045em;
 }
+
 .name-period,
 .accent-period {
   color: var(--accent);
 }
+
 .hero-role {
   margin: 20px 0 0;
   color: var(--accent);
@@ -382,17 +433,23 @@ html:not(.build-mode) .boot-loader {
   font-weight: 600;
   letter-spacing: 0.015em;
 }
+
 .hero-role > span:not(.reveal-word) {
   padding: 0 3px;
   color: #8d3935;
 }
+
 .hero-bio {
+  display: block;
+  width: 100%;
   max-width: 420px;
+  min-height: 3.5em;
   margin: 18px 0 0;
   color: #bbb8b9;
   font-size: 15px;
   line-height: 1.75;
 }
+
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
@@ -400,6 +457,7 @@ html:not(.build-mode) .boot-loader {
   gap: 21px;
   margin-top: 25px;
 }
+
 .button {
   display: inline-flex;
   min-height: 46px;
@@ -417,23 +475,29 @@ html:not(.build-mode) .boot-loader {
     color 180ms ease,
     transform 180ms ease;
 }
+
 .button:hover {
   transform: translateY(-2px);
 }
+
 .button:active {
   transform: translateY(0) scale(0.98);
 }
+
 .button-primary {
   background: var(--accent);
   color: #fff;
 }
+
 .button-primary:hover {
   border-color: #ff746c;
   background: #e82f25;
 }
+
 .button-primary:focus-visible {
   outline-color: #fff;
 }
+
 .text-link {
   display: inline-flex;
   align-items: center;
@@ -442,9 +506,11 @@ html:not(.build-mode) .boot-loader {
   font-size: 11px;
   transition: color 180ms ease;
 }
+
 .text-link:hover {
   color: var(--accent);
 }
+
 .location-line,
 .contact-location {
   display: flex;
@@ -1144,6 +1210,11 @@ html:not(.build-mode) .boot-loader {
   z-index: 1;
 }
 
+.contact-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 .contact-overline {
   color: #b4a6a4;
   font-size: 10px;
@@ -1174,19 +1245,26 @@ html:not(.build-mode) .boot-loader {
 
 .contact-side {
   display: flex;
+  flex-shrink: 0;
   flex-direction: column;
   align-items: flex-end;
   justify-content: space-between;
+  gap: 20px;
 }
 
 .contact-side-mark {
-  display: grid;
-  width: 74px;
-  height: 74px;
-  place-items: center;
-  border: 1px solid rgba(255, 59, 47, 0.35);
-  border-radius: 50%;
-  color: var(--accent);
+  display: block;
+  flex-shrink: 0;
+  width: clamp(180px, 16vw, 240px);
+  height: clamp(180px, 16vw, 240px);
+  aspect-ratio: 1;
+}
+
+.contact-side-mark > div {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
 }
 
 .contact-location {
@@ -1329,12 +1407,12 @@ html:not(.build-mode) .boot-loader {
 }
 
 .agent-cursor {
-  position: absolute;
-  z-index: 2;
+  position: fixed;
+  z-index: 5;
   top: 0;
   left: 0;
-  opacity: 0;
-  transition: opacity 130ms ease;
+  opacity: 1;
+  pointer-events: none;
   will-change: transform;
 }
 
@@ -1611,6 +1689,11 @@ html:not(.build-mode) .boot-loader {
     align-items: flex-end;
     justify-content: space-between;
   }
+
+  .contact-side-mark {
+    width: 164px;
+    height: 164px;
+  }
 }
 
 @media (max-width: 720px) {
@@ -1744,6 +1827,7 @@ html:not(.build-mode) .boot-loader {
 
   .hero-bio {
     max-width: 320px;
+    min-height: 3.3em;
     margin-top: 13px;
     font-size: 13.5px;
     line-height: 1.65;
@@ -2055,13 +2139,8 @@ html:not(.build-mode) .boot-loader {
   }
 
   .contact-side-mark {
-    width: 51px;
-    height: 51px;
-  }
-
-  .contact-side-mark svg {
-    width: 36px;
-    height: 36px;
+    width: 132px;
+    height: 132px;
   }
 
   .contact-location {
@@ -2104,10 +2183,6 @@ html:not(.build-mode) .boot-loader {
   .dock-divider {
     height: 16px;
   }
-
-  .agent-cursor:nth-child(n + 7) {
-    display: none;
-  }
 }
 
 @media (max-width: 440px) {
@@ -2147,6 +2222,11 @@ html:not(.build-mode) .boot-loader {
   .footer-note {
     grid-column: 1 / -1;
     font-size: 8px;
+  }
+
+  .contact-side-mark {
+    width: 110px;
+    height: 110px;
   }
 }
 
@@ -2189,6 +2269,32 @@ html:not(.build-mode) .boot-loader {
   .dock-button {
     padding: 0 6px;
     font-size: 7px;
+  }
+
+  .contact-side-mark {
+    width: 96px;
+    height: 96px;
+  }
+}
+
+@media (max-width: 768px), (hover: none) and (pointer: coarse) {
+  .hero-name,
+  .hero-name * {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .hero-name .hero-name-line {
+    touch-action: pan-y;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .contact-side-mark {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
   }
 }
 
@@ -2252,6 +2358,65 @@ html:not(.build-mode) .boot-loader {
 .robot-antenna-pulse {
   animation: pulse-antenna 1.8s ease-in-out infinite;
   transform-origin: center;
+}
+
+.agent-cursor .agent-cursor-svg {
+  display: block;
+  overflow: visible;
+  will-change: transform;
+}
+
+.agent-cursor .agent-glyph {
+  display: none;
+}
+
+.agent-cursor[data-shape="arrow"] .agent-glyph-arrow,
+.agent-cursor[data-shape="dup"] .agent-glyph-dup,
+.agent-cursor[data-shape="cross"] .agent-glyph-cross,
+.agent-cursor[data-shape="ibeam"] .agent-glyph-ibeam {
+  display: inline;
+}
+
+.agent-cursor .agent-click-ring {
+  position: absolute;
+  left: -10px;
+  top: -10px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.agent-cursor[data-clicking="true"] .agent-click-ring {
+  animation: agent-click-ripple 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes agent-click-ripple {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.45);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.65);
+  }
+}
+
+.agent-overlay-badge {
+  position: fixed;
+  transform: translate(-50%, 0);
+  padding: 2px 6px;
+  border-radius: 3px;
+  color: #ffffff;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
 }
 
 .animate-wipe-in {
@@ -3796,7 +3961,7 @@ html:not(.build-mode) .reveal-word,
   color: #c2bec2;
 }
 
-/* Contact spotlight card & circular arrow mark */
+/* Contact spotlight card */
 .contact-card {
   transition:
     border-color 280ms ease,
@@ -3822,23 +3987,6 @@ html:not(.build-mode) .reveal-word,
 .contact-card:hover {
   border-color: rgba(255, 59, 47, 0.48);
   box-shadow: 0 24px 64px -32px rgba(255, 59, 47, 0.35);
-}
-
-.contact-side-mark {
-  transition:
-    border-color 260ms ease,
-    background-color 260ms ease,
-    box-shadow 260ms ease,
-    rotate 340ms cubic-bezier(0.22, 1, 0.36, 1),
-    scale 260ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.contact-card:hover .contact-side-mark {
-  border-color: var(--accent);
-  background-color: rgba(255, 59, 47, 0.08);
-  box-shadow: 0 0 28px rgba(255, 59, 47, 0.28);
-  rotate: -45deg;
-  scale: 1.07;
 }
 
 /* Footer magnetic circular icon pills */
