@@ -1,8 +1,7 @@
 "use client";
-import React, { memo, type ReactNode } from "react";
+import React, { type ReactNode } from "react";
 import TechText from "./TechText";
-
-const SKILLS = [
+const skills = [
   {
     group: "Build",
     items: "Full-stack development · Responsive web apps · RESTful APIs · Database-driven products",
@@ -19,9 +18,8 @@ const SKILLS = [
     group: "Ways of working",
     items: "Cross-functional collaboration · Research · Technical reporting · Agile",
   },
-] as const;
-
-const PRINCIPLES = [
+];
+const principles = [
   {
     number: "01",
     title: "Make complexity useful.",
@@ -42,120 +40,97 @@ const PRINCIPLES = [
     title: "Learn through research.",
     body: "Pair practical engineering with careful experimentation and evaluation.",
   },
-] as const;
-
-const TECH_TEXT_PROPS = {
-  text: "Thoughtful by design.",
-  textTransform: "uppercase",
-  fontWeight: 400,
-  fontSize: 110,
-  reveal: "letter",
-  dashLength: 4,
-  dashGap: 2,
-  specks: 15,
-  intro: "none",
-  introDuration: 2,
-  clickKick: true,
-  guides: false,
-  fontFamily: "",
-  letterSpacing: -0.03,
-  color: "#efeeeb",
-  accentColor: "#ff3b2f",
-  reach: 180,
-  softness: 0.7,
-  lineStyle: "dashed",
-  strokeWidth: 1.5,
-  speed: 1,
-  bounce: 0.4,
-  selection: true,
-  labels: true,
-  align: "left",
-  draggable: true,
-  sweep: true,
-} as const;
-
-const SectionLabel = memo(function SectionLabel({ children }: { children: ReactNode }) {
+];
+function SectionLabel({ children }: { children: ReactNode }) {
   return (
     <p className="section-label" data-build="type">
       <span className="label-dot" aria-hidden="true" />
       <span>{children}</span>
     </p>
   );
-});
-
-const ABOUT_LABEL = <SectionLabel>A LITTLE ABOUT ME</SectionLabel>;
-const SR_HEADING = <span className="sr-only">{TECH_TEXT_PROPS.text}</span>;
-
-const ABOUT_COPY = (
-  <div className="about-copy">
-    <p data-build="type">
-      I&apos;m a software engineer and data science specialist based in
-      Peshawar, Pakistan. My work spans full-stack development, applied AI,
-      and machine learning from secure clinical software to computer vision
-      and language systems.
-    </p>
-    <p data-build="type">
-      I translate complex technical requirements into dependable products,
-      collaborate across disciplines, and ground new ideas in research and
-      careful evaluation.
-    </p>
-  </div>
-);
-
-const SKILL_NODES = SKILLS.map((skill) => (
-  <div className="skill-cell" key={skill.group} data-build="pop">
-    <span data-build="type">{skill.group}</span>
-    <p data-build="type">{skill.items}</p>
-  </div>
-));
-
-const SKILLS_PANEL = (
-  <div className="skills-panel">
-    <div className="subsection-title" data-build="type">
-      <span>THE TOOLKIT</span>
-      <span className="subsection-rule" aria-hidden="true" />
-    </div>
-    <div className="skills-grid">{SKILL_NODES}</div>
-  </div>
-);
-
-const PRINCIPLE_NODES = PRINCIPLES.map((principle) => (
-  <article className="principle" key={principle.number} data-build="pop">
-    <span className="principle-number" data-build="type">{principle.number}</span>
-    <div>
-      <h3 data-build="type">{principle.title}</h3>
-      <p data-build="type">{principle.body}</p>
-    </div>
-  </article>
-));
-
-const PRINCIPLES_PANEL = (
-  <div className="principles-panel">
-    <div className="subsection-title" data-build="type">
-      <span>WHAT I BELIEVE</span>
-      <span className="subsection-rule" aria-hidden="true" />
-    </div>
-    {PRINCIPLE_NODES}
-  </div>
-);
-
-const AboutSection = memo(function AboutSection() {
+}
+export default function AboutSection() {
   return (
     <section className="about-section" id="about" aria-labelledby="about-heading">
       <div className="section about-wrap">
         <div className="about-main">
-          {ABOUT_LABEL}
+          <SectionLabel>A LITTLE ABOUT ME</SectionLabel>
           <h2 className="section-heading section-heading-tech" id="about-heading" data-build="type">
-            {SR_HEADING}
-            <TechText {...TECH_TEXT_PROPS} />
+            <span className="sr-only">Thoughtful by design.</span>
+            <TechText
+              text="Thoughtful by design."
+              textTransform="uppercase"
+              fontWeight={400}
+              fontSize={110}
+              reveal="letter"
+              dashLength={4}
+              dashGap={2}
+              specks={15}
+              intro="none"
+              introDuration={2}
+              clickKick
+              guides={false}
+              fontFamily=""
+              letterSpacing={-0.03}
+              color="#efeeeb"
+              accentColor="#ff3b2f"
+              reach={180}
+              softness={0.7}
+              lineStyle="dashed"
+              strokeWidth={1.5}
+              speed={1}
+              bounce={0.4}
+              selection
+              labels
+              align="left"
+              draggable
+              sweep
+            />
           </h2>
-          {ABOUT_COPY}
-          {SKILLS_PANEL}
+          <div className="about-copy">
+            <p data-build="type">
+              I&apos;m a software engineer and data science specialist based in
+              Peshawar, Pakistan. My work spans full-stack development, applied AI,
+              and machine learning from secure clinical software to computer vision
+              and language systems.
+            </p>
+            <p data-build="type">
+              I translate complex technical requirements into dependable products,
+              collaborate across disciplines, and ground new ideas in research and
+              careful evaluation.
+            </p>
+          </div>
+          <div className="skills-panel">
+            <div className="subsection-title" data-build="type">
+              <span>THE TOOLKIT</span>
+              <span className="subsection-rule" aria-hidden="true" />
+            </div>
+            <div className="skills-grid">
+              {skills.map((skill) => (
+                <div className="skill-cell" key={skill.group} data-build="pop">
+                  <span data-build="type">{skill.group}</span>
+                  <p data-build="type">{skill.items}</p>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
-        {PRINCIPLES_PANEL}
+        <div className="principles-panel">
+          <div className="subsection-title" data-build="type">
+            <span>WHAT I BELIEVE</span>
+            <span className="subsection-rule" aria-hidden="true" />
+          </div>
+          {principles.map((principle) => (
+            <article className="principle" key={principle.number} data-build="pop">
+              <span className="principle-number" data-build="type">{principle.number}</span>
+              <div>
+                <h3 data-build="type">{principle.title}</h3>
+                <p data-build="type">{principle.body}</p>
+              </div>
+            </article>
+          ))}
+        </div>
       </div>
     </section>
   );
-});
-
-export default AboutSection;
+}
